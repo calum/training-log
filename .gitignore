@@ -6,3 +6,4 @@ local.properties
 .idea/
 *.iml
 .claude/worktrees/
+.kotlin/

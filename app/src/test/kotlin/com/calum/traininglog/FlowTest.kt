@@ -463,7 +463,8 @@ class FlowTest {
 
     @Test fun homeHasOneTodayCardWithStartAndNoSeparateNextUpOrStartASessionButton() {
         val vm = newVm()
-        rule.setContent { AppRoot(vm, inPip = false) }
+        // Pin the date: Home reads the device date otherwise, and on a default rest day (Tue, Fri) there is no Start button.
+        rule.setContent { CompositionLocalProvider(LocalToday provides today) { AppRoot(vm, inPip = false) } }
         rule.waitForIdle()
         rule.onNodeWithTag("today-start").assertExists()
         rule.onNodeWithText("Start a session").assertDoesNotExist()
