@@ -89,6 +89,8 @@ sealed interface Screen {
     data object Trophies : Screen
     data object Progress : Screen
     data object Export : Screen
+    /** The weekly check-in (docs/bike-coach-spec.md D10, T8). */
+    data object CheckIn : Screen
     data object Backup : Screen
     /** Hyrox hub: stations, division, your progress. */
     data object Hyrox : Screen
@@ -1243,6 +1245,13 @@ class AppViewModel @JvmOverloads constructor(
 
     /** Rest days, headline targets and other profile settings. */
     fun updateProfile(f: (Profile) -> Profile) = persist { it.copy(profile = f(it.profile)) }
+
+    /** Saves a weekly check-in: applies the accepted changes and stores the private answers in the profile (one write). */
+    fun saveCheckIn(answers: com.calum.traininglog.core.WeeklyCheckIn.Answers, accepted: List<com.calum.traininglog.core.WeeklyCheckIn.Change>, today: LocalDate) =
+        updateProfile { com.calum.traininglog.core.WeeklyCheckIn.save(it, answers, accepted, today) }
+
+    /** Undoes a saved check-in: its changes are reverted, the answers stay. */
+    fun undoCheckIn(id: String) = updateProfile { com.calum.traininglog.core.WeeklyCheckIn.undoSaved(it, id) }
 
     // ---- Race plan: start and track a planned session ----
 

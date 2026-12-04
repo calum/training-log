@@ -89,6 +89,7 @@ fun HomeScreen(vm: AppViewModel) {
     // The ring, its number and its headline all come from Coach: the plan's sessions while a race plan is on.
     val goodWeek = remember(racePlan, data.records, profile, today) { Coach.goodWeek(racePlan, data.records, profile, today) }
     val restToday = RestDays.isRestDay(profile, today)
+    val checkInDue = remember(profile, data.records, today) { Coach.checkInDue(profile, data.records, today) }
     val sorted = data.records.sortedByDescending { it.date }.take(30)
     var toDelete by remember { mutableStateOf<SessionRecord?>(null) }
     var toEdit by remember { mutableStateOf<SessionRecord?>(null) }
@@ -169,6 +170,14 @@ fun HomeScreen(vm: AppViewModel) {
                     )
                 }
             }
+            // A quiet nudge, only when a check-in is due (Coach decides, D11). Small and below This week; never a second Today card.
+            if (checkInDue) item {
+                SectionCard(Modifier.testTag("home-checkin-card")) {
+                    Text("Weekly check-in", style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary)
+                    Text("A minute to look back at the week and set up the next. Skip any question.", style = MaterialTheme.typography.bodyMedium, color = AppColors.textMuted)
+                    SecondaryButton("Open check-in", onClick = { vm.go(Screen.CheckIn) }, modifier = Modifier.fillMaxWidth().testTag("home-checkin-open"))
+                }
+            }
             item {
                 HeroCard {
                     XpBar(rewards.xpIntoLevel, rewards.xpForNextLevel, rewards.level, rewards.levelName)
@@ -199,6 +208,7 @@ fun HomeScreen(vm: AppViewModel) {
                     }
                     if (more) {
                         SecondaryButton("Log a session I already did", onClick = { vm.openManualLog() }, modifier = Modifier.fillMaxWidth())
+                        SecondaryButton("Weekly check-in", onClick = { vm.go(Screen.CheckIn) }, modifier = Modifier.fillMaxWidth().testTag("home-checkin-more"))
                         SecondaryButton("Settings", onClick = { vm.go(Screen.Settings) }, modifier = Modifier.fillMaxWidth())
                         SecondaryButton("Export for Claude", onClick = { vm.go(Screen.Export) }, modifier = Modifier.fillMaxWidth())
                         SecondaryButton("Backup & sync", onClick = { vm.go(Screen.Backup) }, modifier = Modifier.fillMaxWidth())

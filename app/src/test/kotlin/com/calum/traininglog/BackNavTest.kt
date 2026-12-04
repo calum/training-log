@@ -114,7 +114,7 @@ class BackNavTest {
     @Test fun everyPlainScreenGoesBackToWhereItWasOpenedFrom() {
         val vm = newVm()
         show(vm)
-        for (s in listOf(Screen.Start, Screen.Manual, Screen.Export, Screen.Plan, Screen.Progress, Screen.Trophies, Screen.Blocks, Screen.Settings, Screen.Backup, Screen.Hyrox, Screen.RacePlan)) {
+        for (s in listOf(Screen.Start, Screen.Manual, Screen.Export, Screen.Plan, Screen.Progress, Screen.Trophies, Screen.Blocks, Screen.Settings, Screen.Backup, Screen.Hyrox, Screen.RacePlan, Screen.CheckIn)) {
             vm.go(s); rule.waitForIdle()
             assertEquals(s, vm.screen.value)
             systemBack()
