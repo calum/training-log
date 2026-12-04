@@ -1,6 +1,10 @@
 package com.calum.traininglog
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,6 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.calum.traininglog.core.BikeCategory
+import com.calum.traininglog.core.RideLoad
+import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.SessionType
 import com.calum.traininglog.core.TreadmillStyle
 import com.calum.traininglog.ui.BigActionButton
@@ -28,11 +35,17 @@ fun ManualLogScreen(vm: AppViewModel) {
     var minutes by remember { mutableIntStateOf(30) }
     var style by remember { mutableStateOf(TreadmillStyle.STEADY) }
     var note by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf<BikeCategory?>(null) }
+    var avgText by remember { mutableStateOf("") }
+    var npText by remember { mutableStateOf("") }
+    var tssText by remember { mutableStateOf("") }
+    val ftp = vm.data.collectAsState().value.profile.settings.ftpWatts
+    fun ride() = RideLog(category, avgText.toIntOrNull(), npText.toIntOrNull(), tssText.toIntOrNull())
     Page {
         Title("Log a session")
         Muted("Already done it? Add it here without starting an activity.")
         SectionCard(title = "What was it?") {
-            ChipFlow(listOf(SessionType.TREADMILL, SessionType.CORE, SessionType.HIKE), type, ::typeName) { type = it }
+            ChipFlow(listOf(SessionType.TREADMILL, SessionType.CORE, SessionType.HIKE, SessionType.BIKE), type, ::typeName) { type = it }
         }
         SectionCard(title = "When?") {
             ChipFlow((0..2).toList(), daysAgo, ::whenLabel) { daysAgo = it }
@@ -56,8 +69,23 @@ fun ManualLogScreen(vm: AppViewModel) {
                 ChipFlow(TreadmillStyle.entries, style, { it.label }) { style = it }
             }
         }
+        if (type == SessionType.BIKE) {
+            SectionCard(title = "Ride") {
+                ChipFlow<BikeCategory?>(BikeCategory.entries, category, { it!!.label }) { category = if (category == it) null else it }
+                val num = KeyboardOptions(keyboardType = KeyboardType.Number)
+                OutlinedTextField(avgText, { avgText = it.filter(Char::isDigit).take(4) }, label = { Text("Average watts (optional)") },
+                    keyboardOptions = num, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ride-avg"))
+                OutlinedTextField(npText, { npText = it.filter(Char::isDigit).take(4) }, label = { Text("Normalised power (optional)") },
+                    keyboardOptions = num, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ride-np"))
+                OutlinedTextField(tssText, { tssText = it.filter(Char::isDigit).take(4) }, label = { Text("TSS (optional)") },
+                    keyboardOptions = num, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ride-tss"))
+                val est = if (tssText.isBlank()) RideLoad.estimateTss(avgText.toIntOrNull(), ftp, minutes) else null
+                if (est != null) Muted("Estimated TSS $est (estimate) from average watts and your FTP of $ftp W.")
+                else if (tssText.isBlank() && avgText.isNotBlank() && ftp == null) Muted("Set your FTP in Settings, Bike, to get a load estimate from average watts.")
+            }
+        }
         OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
-        BigActionButton("Add to log", onClick = { vm.saveManual(type, daysAgo, minutes, style, note) })
+        BigActionButton("Add to log", onClick = { vm.saveManual(type, daysAgo, minutes, style, note, if (type == SessionType.BIKE) ride() else null) })
         Muted("Gym sessions are logged live so each set's weight and effort feed your progression.")
         SecondaryButton("Back", onClick = { vm.back() }, modifier = Modifier.fillMaxWidth())
     }

@@ -10,6 +10,8 @@ import com.calum.traininglog.core.TreadmillStatsCalc
 import kotlinx.coroutines.launch
 import com.calum.traininglog.core.CalfMode
 import com.calum.traininglog.core.Coach
+import com.calum.traininglog.core.RideLoad
+import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.workResults
 import com.calum.traininglog.core.Effort
 import com.calum.traininglog.core.KneeCare
@@ -1160,7 +1162,7 @@ class AppViewModel @JvmOverloads constructor(
     }
 
     /** Add a session that already happened, without running a live activity. */
-    fun saveManual(type: SessionType, daysAgo: Int, minutes: Int, style: TreadmillStyle?, note: String) {
+    fun saveManual(type: SessionType, daysAgo: Int, minutes: Int, style: TreadmillStyle?, note: String, ride: RideLog? = null) {
         val date = today.minusDays(daysAgo.toLong())
         val record = SessionRecord(
             id = UUID.randomUUID().toString(), date = date, type = type,
@@ -1169,6 +1171,7 @@ class AppViewModel @JvmOverloads constructor(
                 TreadmillLog(style ?: TreadmillStyle.STEADY, minutes * 60, minutes * 60, null)
             } else null,
             note = note.ifBlank { null },
+            ride = if (type == SessionType.BIKE) ride?.let { RideLoad.withEstimate(it, minutes, _data.value.profile.settings.ftpWatts) } else null,
         )
         persist { it.copy(records = it.records + record) }
         home()

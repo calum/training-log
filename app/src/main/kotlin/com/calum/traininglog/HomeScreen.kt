@@ -443,6 +443,8 @@ private fun RecordCard(r: SessionRecord, isPr: Boolean, xp: Int?, onLongPress: (
                 "${ExerciseLibrary.nameOf(e.exerciseId, e.customName)} ${if (w % 1.0 == 0.0) w.toInt() else w}kg"
             }
             r.treadmill != null -> "${r.treadmill!!.style.label}, ${r.treadmill!!.completedSec / 60} min"
+            r.type == SessionType.BIKE -> listOf("${r.minutesActual} min", r.ride?.let { com.calum.traininglog.core.RideLoad.summary(it) }?.ifBlank { null })
+                .filterNotNull().joinToString(", ")
             else -> "${r.minutesActual} min"
         }
         Text(detail, style = MaterialTheme.typography.bodySmall, color = AppColors.textMuted)

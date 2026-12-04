@@ -66,6 +66,7 @@ private enum class Group(val title: String) {
     TRAVEL("Travel & time"),
     TREADMILL("Treadmill"),
     PROGRESSION("Progression"),
+    BIKE("Bike"),
 }
 
 private fun round1(x: Double) = Math.round(x * 10) / 10.0
@@ -115,6 +116,7 @@ fun SettingsScreen(vm: AppViewModel) {
                     restartFactor = defaults.restartFactor, barKg = defaults.barKg,
                 )
             }
+            Group.BIKE -> update { it.copy(ftpWatts = defaults.ftpWatts) }
         }
     }
 
@@ -259,6 +261,18 @@ fun SettingsScreen(vm: AppViewModel) {
                 onPlus = { update { it.copy(barKg = it.barKg + 2.5) } },
             )
             ResetButton(Group.PROGRESSION)
+        }
+
+        // ---- Bike ----
+        GroupCard(Group.BIKE.title, settings.ftpWatts?.let { "FTP $it W" } ?: "FTP not set", open = "bike" in openGroups, onToggle = { toggleGroup("bike") }) {
+            Muted("Your functional threshold power. It lets a ride logged with only average watts get an estimated load, and later sizes bike sessions. Leave it unset if you do not know it.")
+            val range = UserSettings.FTP_RANGE
+            SettingRow(
+                settings.ftpWatts?.toString() ?: "Not set", "W", label = "FTP", open = openRow, onOpen = { openRow = it },
+                onMinus = { update { it.copy(ftpWatts = ((it.ftpWatts ?: 200) - 5).coerceIn(range)) } },
+                onPlus = { update { it.copy(ftpWatts = ((it.ftpWatts ?: 195) + 5).coerceIn(range)) } },
+            )
+            ResetButton(Group.BIKE)
         }
 
         // ---- Gym screen ----
