@@ -41,6 +41,7 @@ object NextUp {
             SessionType.CORE -> "Core day."
             SessionType.HIKE -> "Hike day."
             SessionType.HYROX -> "Hyrox day."
+            SessionType.BIKE -> "Bike day." // never planned by the weekly planner; text only
         }
     }
 }

@@ -80,7 +80,7 @@ object PublicExport {
                         )
                     )
                 }
-                SessionType.CORE, SessionType.HIKE ->
+                SessionType.CORE, SessionType.HIKE, SessionType.BIKE ->
                     other.getOrPut(month) { mutableListOf() }.add(row(r.date, r.type.name.lowercase(), r.minutesActual))
             }
         }

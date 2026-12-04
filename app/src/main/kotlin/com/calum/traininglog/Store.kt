@@ -311,14 +311,16 @@ class Store(
 
     companion object {
         /** Bump together with a [Migration] from the previous number. */
-        const val CURRENT_SCHEMA = 2
+        const val CURRENT_SCHEMA = 3
 
         /**
          * Upgrade steps, one per version. 1 -> 2 only ADDS the `trash` list (empty by default), so the tree is passed
          * through unchanged: no record or profile field is touched. Files written at 2 are refused by older apps
          * (they would drop the trash), which is exactly what the "newer app" guard is for.
+         * 2 -> 3 only ADDS the BIKE session type, `SessionRecord.ride` and `UserSettings.ftpWatts` (all optional), so
+         * again nothing is touched. An older app would fail on a BIKE record, so it is refused the same way.
          */
-        val MIGRATIONS: List<Migration> = listOf(Migration(1) { it })
+        val MIGRATIONS: List<Migration> = listOf(Migration(1) { it }, Migration(2) { it })
         const val KEEP = 14
         const val KEEP_WEEKS = 12
         const val KEEP_SPECIAL = 20

@@ -1,10 +1,13 @@
 package com.calum.traininglog
 
 import com.calum.traininglog.core.Feeling
+import com.calum.traininglog.core.BikeCategory
 import com.calum.traininglog.core.Profile
+import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.SessionRecord
 import com.calum.traininglog.core.SessionType
 import com.calum.traininglog.core.TrashedRecord
+import com.calum.traininglog.core.UserSettings
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -259,14 +262,87 @@ class StoreTest {
         val original = main.readText()
         val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
         val d = s.load()
-        assertEquals(2, Store.CURRENT_SCHEMA)
+        assertEquals(3, Store.CURRENT_SCHEMA)
         assertEquals(data("a", "b").records, d.records)
         assertEquals(data("a", "b").profile, d.profile)
         assertEquals(emptyList(), d.trash)
         assertNull(s.lastLoadNote)
         val pre = File(dir, "backups").listFiles()!!.single { it.name.endsWith("-pre-v1.json") }
         assertEquals(original, pre.readText())
-        assertTrue(main.readText().contains("\"schemaVersion\": 2"))
+        assertTrue(main.readText().contains("\"schemaVersion\": 3"))
+    }
+
+    // ---- the real 2 -> 3 migration (adds the BIKE type, ride and ftpWatts) ----
+
+    /** A schema-2 file exactly as the previous app wrote it: every old session type, a trash entry, no bike fields. */
+    private val schema2File = """{
+  "records": [
+    {"id": "g1", "date": "2026-10-05", "type": "GYM", "minutesAvailable": 60, "minutesActual": 50, "feeling": "GOOD",
+     "exercises": [{"exerciseId": "squat", "sets": [{"weightKg": 80.0, "reps": 5, "targetReps": 5, "rir": 2}]}]},
+    {"id": "t1", "date": "2026-10-06", "type": "TREADMILL", "minutesAvailable": 30, "minutesActual": 30, "feeling": "OKAY",
+     "treadmill": {"style": "STEADY", "plannedSec": 1800, "completedSec": 1800}},
+    {"id": "c1", "date": "2026-10-07", "type": "CORE", "minutesAvailable": 15, "minutesActual": 15, "feeling": "GOOD", "note": "mat"},
+    {"id": "h1", "date": "2026-10-08", "type": "HIKE", "minutesAvailable": 90, "minutesActual": 95, "feeling": "ROUGH", "kneePain": 3},
+    {"id": "x1", "date": "2026-10-09", "type": "HYROX", "minutesAvailable": 60, "minutesActual": 55, "feeling": "GOOD",
+     "stations": [{"stationId": "bike", "seconds": 600}]}
+  ],
+  "profile": {},
+  "trash": [
+    {"record": {"id": "d1", "date": "2026-10-01", "type": "HIKE", "minutesAvailable": 30, "minutesActual": 30, "feeling": "GOOD"},
+     "deletedOn": "2026-10-02"}
+  ],
+  "schemaVersion": 2
+}"""
+
+    @Test fun aSchema2FileLoadsByteForByteMigratesToThreeAndLosesNothing() {
+        main.writeText(schema2File)
+        val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
+        val d = s.load()
+        assertEquals(3, Store.CURRENT_SCHEMA)
+        assertEquals(3, d.schemaVersion)
+        assertNull(s.lastLoadNote)
+        assertFalse(s.blocked)
+        assertEquals(listOf("g1", "t1", "c1", "h1", "x1"), d.records.map { it.id })
+        assertEquals(
+            listOf(SessionType.GYM, SessionType.TREADMILL, SessionType.CORE, SessionType.HIKE, SessionType.HYROX),
+            d.records.map { it.type },
+        )
+        assertTrue(d.records.all { it.ride == null })
+        assertEquals("bike", d.records.last().stations.single().stationId) // guided bike timer records stay as they were
+        assertEquals(listOf("d1"), d.trash.map { it.record.id })
+        assertNull(d.profile.settings.ftpWatts)
+        // The untouched original is kept as the pre-migration copy, byte for byte.
+        val pre = File(dir, "backups").listFiles()!!.single { it.name.endsWith("-pre-v2.json") }
+        assertEquals(schema2File, pre.readText())
+        // Saving writes version 3 and keeps every record.
+        assertTrue(s.save(d))
+        assertTrue(main.readText().contains("\"schemaVersion\": 3"))
+        assertEquals(d.records, Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.load().records)
+    }
+
+    @Test fun aSchema3FileWithABikeRecordRoundTrips() {
+        val ride = SessionRecord(
+            "b1", LocalDate.of(2026, 11, 2), SessionType.BIKE, 60, 55, Feeling.GOOD,
+            ride = RideLog(BikeCategory.SWEET_SPOT, 190, 205, 62, tssEstimated = true),
+        )
+        val d = AppData(listOf(rec("a"), ride), Profile(settings = UserSettings(ftpWatts = 250)))
+        val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
+        assertTrue(s.save(d))
+        assertTrue(main.readText().contains("\"schemaVersion\": 3"))
+        val back = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.load()
+        assertEquals(d.records, back.records)
+        assertEquals(250, back.profile.settings.ftpWatts)
+    }
+
+    @Test fun aSchema2AppRefusesAFileWithABikeRecordInsteadOfDroppingIt() {
+        val ride = SessionRecord("b1", LocalDate.of(2026, 11, 2), SessionType.BIKE, 60, 55, Feeling.GOOD)
+        Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.save(AppData(listOf(ride), Profile()))
+        val before = main.readText()
+        val old = Store(dir, listOf(Migration(1) { it }), 2) { t } // what the previous release knows
+        old.load()
+        assertTrue(old.blocked)
+        assertFalse(old.save(data("x")))
+        assertEquals(before, main.readText())
     }
 
     @Test fun anOlderAppRefusesAFileThatHasATrashInsteadOfDroppingIt() {
