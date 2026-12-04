@@ -16,6 +16,11 @@ The research below stands. The design changed: **no workout files and no MyWhoos
 - The bike never replaces strength as a strength stimulus. It is the fallback on a rough day, a flared knee, or by choice.
 - **Weekly check-in reminder: built into the app, Saturday 9am**, not a scheduled task from Claude. It is built with the check-in (the last step), so nothing reminds Calum until then. It follows the existing reminder rules (`Reminder`, `ReminderWorker`): opt-in, one quiet notification, never exact alarms, dropped if more than 2 hours late, no guilt wording, and it names no activity. Extra rules for this one: at most once a week, not sent if the check-in is already done, and `Coach` decides whether a check-in is due (`CoachRulesTest` applies). Saturday morning means the week is not finished, so the progress part covers Monday to Friday plus anything already logged, and next week's proposal can be revisited on Sunday.
 
+- **The check-in may change next week and the longer plan.** Longer-plan changes are limited to the existing plan settings (sessions per week, the weekly minutes cap, rest days, and the starting load through the rebaseline). It never moves the race date, the taper or race week, and never edits saved records. Each change is a proposal with Accept, Edit and Keep as planned, and an Undo afterwards (`PlanAdjustments` already works this way).
+- **The check-in has a "copy summary for Claude" button**, like the replan card (`ReplanExport`), for changes bigger than the rules cover.
+- **Bike rides count toward the plan's good week.** A logged ride counts like any other cardio session of the right kind and time, through `Coach.goodWeek`. Two guards from `docs/unified-design.md` apply: streak, XP and trophies for past weeks must come out identical (a migration test on stored records), and the "Early bird week" badge keeps its old rule, because badges are recomputed from history.
+- **Under about 20 minutes means the hip routine or an easy spin.** Confirmed; still labelled a design choice.
+
 ### Rules and how strong each is
 
 | Rule | Basis | Strength |
@@ -31,12 +36,12 @@ The research below stands. The design changed: **no workout files and no MyWhoos
 
 ### Weekly check-in (proposed, not yet agreed in detail)
 
-Once a week (Saturday 9am, never required): an automatic progress summary, a two minute tap interview (fatigue, sleep, soreness, mood or stress, knee, next week's time, anything coming up), then a **proposed** change to next week that Calum accepts, edits or declines. It reuses the existing rules (a week under 60% repeats, gap step-back, knee and illness rules) and adds fatigue and sleep as inputs. Self-reported wellbeing tracks training load well in a 56-study review (https://bjsm.bmj.com/content/50/5/281.short) but single-item measures are inconsistent in a later one (https://pmc.ncbi.nlm.nih.gov/articles/PMC7534939), so answers are signals and thresholds are design choices. Answers stay on the phone and out of the public sync. Rule-based and offline; an optional "copy summary" for pasting to Claude, as the replan card does. It is built last, after the bike log exists. Open: next week only or the longer plan, and whether the paste button is wanted.
+Once a week (Saturday 9am, never required): an automatic progress summary, a two minute tap interview (fatigue, sleep, soreness, mood or stress, knee, next week's time, anything coming up), then a **proposed** change to next week that Calum accepts, edits or declines. It reuses the existing rules (a week under 60% repeats, gap step-back, knee and illness rules) and adds fatigue and sleep as inputs. Self-reported wellbeing tracks training load well in a 56-study review (https://bjsm.bmj.com/content/50/5/281.short) but single-item measures are inconsistent in a later one (https://pmc.ncbi.nlm.nih.gov/articles/PMC7534939), so answers are signals and thresholds are design choices. Answers stay on the phone and out of the public sync. Rule-based and offline; an optional "copy summary" for pasting to Claude, as the replan card does. It is built last, after the bike log exists. Decided: it may change next week and the longer plan (within the limits above), and the "copy summary for Claude" button is wanted. No open questions remain.
 
 ### To verify before building
 
 - Whether the planned-session time fitting (`GuidedPlan.kt`, comment "no gym travel") and `suggestForTime` take travel off. The gym builder does (`liftingMinutes`).
-- Where bike rides sit in the weekly good-week count (open question 4 below still applies).
+- How `RacePlanner.doneSessions` matches a logged bike ride to a planned session, so rides count toward the good week as decided. The plan already uses the bike for aerobic sessions, so this may need little or no change.
 - The Coach rule: the category recommender is a selector beneath `Coach`, with an allowlist line in `CoachRulesTest`.
 
 ## 1. Summary
@@ -172,7 +177,7 @@ The app is a Kotlin Android app with a pure `core` module and local-first storag
 | TSS wrong for ramps/free rides | Document the model; unit-test against hand-calculated cases |
 | Terms of other services (intervals.icu API terms) | Read before building that adapter |
 
-## 11. Open questions for the owner
+## 11. Open questions for the owner (superseded by section 0, all answered)
 
 1. Where will FTP and ride history come from (manual entry, intervals.icu, FIT import)?
 2. Is the intervals.icu dependency acceptable, or is file export enough?
