@@ -30,10 +30,15 @@ object HyroxGearSetSerializer : KSerializer<Set<HyroxGear>> by SetSerializer(kot
 object LocalDateSetSerializer : KSerializer<Set<LocalDate>> by SetSerializer(LocalDateSerializer)
 
 enum class Feeling { GOOD, OKAY, ROUGH, ILL }
-enum class SessionType { GYM, TREADMILL, CORE, HIKE, HYROX }
+/** Append new values at the END only: records store the enum by name, and old files must keep decoding. */
+enum class SessionType { GYM, TREADMILL, CORE, HIKE, HYROX, BIKE }
 
-/** Sessions counted as "other" in weekly stats (never in the gym or treadmill targets). */
-val SessionType.countsAsOther: Boolean get() = this == SessionType.CORE || this == SessionType.HIKE || this == SessionType.HYROX
+/**
+ * Sessions counted as "other" in weekly stats (never in the gym or treadmill targets). BIKE is included: the
+ * gym / treadmill / other split (Home week card, Progress bars, text export) has no bike column, and leaving rides
+ * out would make "sessions done" no longer add up and hide them from the charts.
+ */
+val SessionType.countsAsOther: Boolean get() = this == SessionType.CORE || this == SessionType.HIKE || this == SessionType.HYROX || this == SessionType.BIKE
 enum class MissReason { ROUGH_DAY, AT_LIMIT }
 enum class Effort { TOO_EASY, JUST_RIGHT, TOO_HARD }
 
@@ -109,6 +114,22 @@ data class SessionRecord(
     val stations: List<StationLog> = emptyList(),
     /** Set on a finished Hyrox SIMULATION: its format, loads, run mode and total time (see [HyroxSim]). Null otherwise. */
     val sim: SimMeta? = null,
+    /** Ride details of a BIKE session. Null on every older record and on rides logged with minutes only. */
+    val ride: RideLog? = null,
+)
+
+/**
+ * What the user chose to note about a ride. Every field is optional. [tss] is the training load; [tssEstimated] is
+ * true when it was worked out from average watts and FTP rather than typed in from a head unit. Private: never
+ * written to the public export.
+ */
+@Serializable
+data class RideLog(
+    val category: BikeCategory? = null,
+    val avgWatts: Int? = null,
+    val normalizedWatts: Int? = null,
+    val tss: Int? = null,
+    val tssEstimated: Boolean = false,
 )
 
 /** Persisted user state that is not a session: calibration and tuning. */

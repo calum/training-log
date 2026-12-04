@@ -153,7 +153,7 @@ object PublicImport {
         for (c in contents) for (cells in rows(c)) {
             if (cells.size < 3) continue
             val date = date(cells[0]) ?: continue
-            val type = listOf(SessionType.CORE, SessionType.HIKE).firstOrNull { it.name.equals(cells[1].trim(), ignoreCase = true) } ?: continue
+            val type = listOf(SessionType.CORE, SessionType.HIKE, SessionType.BIKE).firstOrNull { it.name.equals(cells[1].trim(), ignoreCase = true) } ?: continue
             val minutes = cells[2].trim().toDoubleOrNull()?.let { Math.round(it).toInt() } ?: continue
             val n = (perKey[date to type] ?: 0) + 1
             perKey[date to type] = n

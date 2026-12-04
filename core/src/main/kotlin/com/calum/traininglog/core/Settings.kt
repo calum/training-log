@@ -20,6 +20,8 @@ data class LiftOverride(
 @Serializable
 data class UserSettings(
     val version: Int = 1,
+    /** Functional threshold power in watts, for showing ride watts as a percent of FTP. Null = not set. */
+    val ftpWatts: Int? = null,
     /** Overrides by exercise id (library exercises only). */
     val lifts: Map<String, LiftOverride> = emptyMap(),
     // Weekly targets
@@ -120,6 +122,7 @@ data class UserSettings(
                 o.restSec?.coerceIn(REST_RANGE),
             )
         },
+        ftpWatts = ftpWatts?.coerceIn(FTP_RANGE),
         gymTarget = gymTarget.coerceIn(TARGET_RANGE),
         treadmillTarget = treadmillTarget.coerceIn(TARGET_RANGE),
         gymStretch = gymStretch.coerceIn(TARGET_RANGE),
@@ -157,6 +160,7 @@ data class UserSettings(
         val INCREMENT_RANGE = 0.5..10.0
         val REST_RANGE = 30..300
         val TARGET_RANGE = 0..7
+        val FTP_RANGE = 80..600
         val TRAVEL_RANGE = 0..60
         val MIN_LIFTING_RANGE = 10..90
         val SPEED_RANGE = 2.0..12.0

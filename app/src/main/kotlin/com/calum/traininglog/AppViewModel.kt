@@ -293,6 +293,8 @@ class AppViewModel @JvmOverloads constructor(
             SessionType.CORE -> prepareCore(minutes)
             SessionType.HIKE -> { hikePrepare(); go(Screen.Light(type)) }
             SessionType.HYROX -> { hyroxPrepare(emptySet(), minutes); go(Screen.HyroxSession(emptySet())) }
+            // No guided bike session yet: rides are logged by hand (the picker does not offer BIKE either).
+            SessionType.BIKE -> go(Screen.Manual)
             null -> home()
         }
     }

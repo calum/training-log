@@ -124,7 +124,8 @@ object RacePlanner {
 
     private fun compatible(s: PlannedSession, r: SessionRecord): Boolean = when {
         s.kind == SessionKind.STRENGTH -> r.type == SessionType.GYM
-        else -> r.type == SessionType.TREADMILL || r.type == SessionType.HYROX || r.type == SessionType.HIKE
+        // A ride counts for every planned kind except strength (it is aerobic work, whatever its intensity).
+        else -> r.type == SessionType.TREADMILL || r.type == SessionType.HYROX || r.type == SessionType.HIKE || r.type == SessionType.BIKE
     }
 
     /**
@@ -353,6 +354,7 @@ object RacePlanner {
             TreadmillStyle.LONG_ROLLING -> "long walk"
         }
         r.type == SessionType.GYM -> "gym session"
+        r.type == SessionType.BIKE -> "ride"
         else -> "session"
     }
 

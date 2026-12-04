@@ -126,6 +126,7 @@ private fun typeEmoji(t: SessionType) = when (t) {
     SessionType.CORE -> "🧘"
     SessionType.HIKE -> "🥾"
     SessionType.HYROX -> "🏁"
+    SessionType.BIKE -> "🚴"
 }
 
 private val START_MINUTES = listOf(20, 30, 45, 60, 90, 120)
@@ -247,7 +248,8 @@ fun StartScreen(vm: AppViewModel) {
 
         FieldLabel("OR PICK IT YOURSELF")
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            for (t in SessionType.entries) {
+            // BIKE has no guided session or advice yet, so it gets no tile (a later ticket adds it).
+            for (t in SessionType.entries.filter { it != SessionType.BIKE }) {
                 ChoiceTile(
                     typeEmoji(t), if (t == SessionType.HIKE) "Hike" else typeName(t), false,
                     { vm.begin(t) }, Modifier.weight(1f),

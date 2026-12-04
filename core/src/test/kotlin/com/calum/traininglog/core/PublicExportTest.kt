@@ -38,16 +38,30 @@ class PublicExportTest {
             ),
             SessionRecord("r3", LocalDate.parse("2026-10-07"), SessionType.HIKE, 4244, 90, Feeling.ROUGH, kneePain = 9, note = secret),
             SessionRecord("r4", LocalDate.parse("2026-10-08"), SessionType.CORE, 4245, 15, Feeling.ILL, kneePain = 9, note = secret),
+            SessionRecord(
+                "r5", LocalDate.parse("2026-10-09"), SessionType.BIKE, 4246, 55, Feeling.ROUGH, kneePain = 9, dayLabel = "SECRETDAY", note = secret,
+                ride = RideLog(BikeCategory.VO2MAX, avgWatts = 987, normalizedWatts = 988, tss = 654, tssEstimated = true),
+            ),
         )
         val files = PublicExport.files(records)
         assertTrue(files.size >= 4)
         for ((path, content) in files) {
             val all = (path + "\n" + content).lowercase()
-            for (bad in listOf("secret", "knee", "feeling", "note", "custom", "rough", "effort", "too_hard", "4242", "4243", "4244", "4245", "33.3")) {
+            for (bad in listOf("secret", "knee", "feeling", "note", "custom", "rough", "effort", "too_hard", "4242", "4243", "4244", "4245", "4246", "33.3", "987", "988", "654", "vo2", "tss", "watts", "estimated")) {
                 assertFalse(bad in all, "'$bad' leaked into $path")
             }
             assertFalse(Regex("\\bill\\b").containsMatchIn(all), "feeling leaked into $path")
         }
+    }
+
+    @Test fun aRideIsAnOtherRowWithDateTypeAndMinutesOnly() {
+        val ride = SessionRecord(
+            "b", LocalDate.parse("2026-10-09"), SessionType.BIKE, 70, 55, Feeling.ROUGH, kneePain = 4, note = "n",
+            ride = RideLog(BikeCategory.THRESHOLD, 200, 210, 80),
+        )
+        val f = PublicExport.files(listOf(ride))
+        assertEquals(setOf("data/other/2026-10.csv", "data/summary.json"), f.keys)
+        assertEquals("date,type,minutes\n2026-10-09,bike,55\n", f["data/other/2026-10.csv"])
     }
 
     @Test fun headersAndRows() {

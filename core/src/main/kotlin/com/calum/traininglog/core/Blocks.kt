@@ -274,7 +274,7 @@ object BlockExport {
         )
         for (e in p.extras) sb.appendLine("Extra goal: ${e.label}")
         block.note?.takeIf { it.isNotBlank() }?.let { sb.appendLine("Note: $it") }
-        sb.appendLine("Sessions: ${sessions.size} (gym ${sessions.count { it.type == SessionType.GYM }}, treadmill ${sessions.count { it.type == SessionType.TREADMILL }}, other ${sessions.count { it.type == SessionType.CORE || it.type == SessionType.HIKE }})")
+        sb.appendLine("Sessions: ${sessions.size} (gym ${sessions.count { it.type == SessionType.GYM }}, treadmill ${sessions.count { it.type == SessionType.TREADMILL }}, other ${sessions.count { it.type == SessionType.CORE || it.type == SessionType.HIKE || it.type == SessionType.BIKE }})")
         sb.appendLine("Personal records: ${p.prs.size}" + if (p.prs.isEmpty()) "" else " (" + p.prs.joinToString("; ") { it.text } + ")")
 
         // per lift

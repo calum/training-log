@@ -41,6 +41,15 @@ class PublicImportTest {
         assertEquals(95, back.single { it.type == SessionType.HIKE }.minutesActual)
     }
 
+    @Test fun aBikeRowRoundTripsWithMinutesOnly() {
+        val ride = SessionRecord("b1", d("2026-10-09"), SessionType.BIKE, 70, 55, Feeling.ROUGH, ride = RideLog(BikeCategory.VO2MAX, 250))
+        val back = PublicImport.records(PublicExport.files(listOf(ride))).single()
+        assertEquals(SessionType.BIKE, back.type)
+        assertEquals(55, back.minutesActual)
+        assertEquals(null, back.ride)
+        assertEquals("gh-2026-10-09-bike-1", back.id)
+    }
+
     @Test fun privateFieldsGetNeutralDefaultsAndIdsAreDeterministic() {
         val files = PublicExport.files(records)
         val a = PublicImport.records(files)

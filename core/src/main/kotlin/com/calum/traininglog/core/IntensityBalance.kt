@@ -47,6 +47,8 @@ data class IntensityBalanceResult(
  * THE CLASSIFICATION IS APPROXIMATE. The app does not record a session RPE, so time is sorted like this:
  *  - GYM and CORE: strength (reported separately, never counted as easy or hard endurance).
  *  - HIKE: easy.
+ *  - BIKE: easy, unless the ride's category is sweet spot, threshold or VO2max ([BikeCategory.isHard]): then all
+ *    its minutes are hard (no warm-up allowance, the category is the user's own label for the whole ride).
  *  - TREADMILL: steady and long rolling are easy; pyramids and ladders count [HARD_FRACTION] of the main time
  *    as hard, intervals and long intervals about half (the rest is recovery); warm-up and cool-down
  *    ([WARM_COOL_MIN] min) are easy.
@@ -79,6 +81,8 @@ object IntensityBalance {
     fun classify(r: SessionRecord): TimeSplit = when (r.type) {
         SessionType.GYM, SessionType.CORE -> TimeSplit(0, 0, r.minutesActual)
         SessionType.HIKE -> if (isGuided(r)) guided(r) else TimeSplit(r.minutesActual, 0, 0)
+        SessionType.BIKE ->
+            if (r.ride?.category?.isHard == true) TimeSplit(0, r.minutesActual, 0) else TimeSplit(r.minutesActual, 0, 0)
         SessionType.TREADMILL -> {
             val t = r.treadmill
             val minutes = t?.let { it.completedSec / 60 } ?: r.minutesActual

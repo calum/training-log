@@ -378,7 +378,8 @@ object Rewards {
             SessionType.CORE ->
                 if (rec.isKneeCare) XpBreakdown(KneeCareRecord.XP_BASE, minuteXp(rec.minutesActual, KneeCareRecord.XP_MINUTE_CAP, KneeCareRecord.XP_PER_MINUTE), 0, 0, 0)
                 else XpBreakdown(OTHER_BASE, minuteXp(rec.minutesActual, CORE_MINUTE_CAP), 0, 0, 0)
-            SessionType.HIKE -> XpBreakdown(OTHER_BASE, minuteXp(rec.minutesActual, HIKE_MINUTE_CAP), 0, 0, 0)
+            // A ride earns like a hike (other base plus capped minutes); intensity never changes XP.
+            SessionType.HIKE, SessionType.BIKE -> XpBreakdown(OTHER_BASE, minuteXp(rec.minutesActual, HIKE_MINUTE_CAP), 0, 0, 0)
             SessionType.HYROX -> XpBreakdown(
                 HYROX_BASE,
                 rec.stations.map { it.stationId }.distinct().count { HyroxStation.byId(it) != null } * HYROX_PER_STATION +
