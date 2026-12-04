@@ -46,4 +46,9 @@ class CoachRulesTest {
         // Race plan before the race, maintenance plan after it: one place decides which, so no screen can show the wrong one.
         assertEquals(setOf("Coach.kt"), callers("RacePlanner.build(") + callers("RacePlanner.buildMaintenance("))
     }
+
+    @Test fun onlyCoachCallsTheSessionAdvisor() {
+        // Allowlist: Coach.advise only. SessionAdvisor.kt itself defines it and its own tests live under src/test.
+        assertEquals(setOf("Coach.kt"), callers("SessionAdvisor.advise("))
+    }
 }
