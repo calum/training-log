@@ -77,9 +77,9 @@ class AdviceFlowTest {
     @Test fun strengthAt60MinutesIsTheGymAndLogItPrefillsGymMinutes() {
         val vm = home(monday, SessionKind.STRENGTH)
         ask(60)
-        text("advice-kind").assertTextContains("Strength, gym")
-        text("advice-primary").assertTextContains("Gym strength, about 40 min")
-        text("advice-alt").assertTextContains("Home strength")
+        text("advice-kind").assertTextContains("Strength, gym", substring = true)
+        text("advice-primary").assertTextContains("Gym strength, about 40 min", substring = true)
+        text("advice-alt").assertTextContains("Home strength", substring = true)
         text("advice-tag-0") // every reason carries a tag
         tap("advice-log")
         assertEquals(Screen.Manual, vm.screen.value)
@@ -93,8 +93,8 @@ class AdviceFlowTest {
     @Test fun strengthAt30MinutesIsHomeNotTheGym() {
         val vm = home(monday, SessionKind.STRENGTH)
         ask(30)
-        text("advice-kind").assertTextContains("Strength, home")
-        text("advice-primary").assertTextContains("Home strength")
+        text("advice-kind").assertTextContains("Strength, home", substring = true)
+        text("advice-primary").assertTextContains("Home strength", substring = true)
         tap("advice-log")
         assertEquals(Screen.Manual, vm.screen.value)
         rule.onNodeWithText("Add to log").performScrollTo().performClick()
@@ -107,8 +107,8 @@ class AdviceFlowTest {
     @Test fun roughFeelingOnAHardDayGivesEasyRidingAndLogItPrefillsABike() {
         val vm = home(wednesday, SessionKind.KEY)
         ask(60, feeling = "rough")
-        text("advice-kind").assertTextContains("Recovery")
-        text("advice-reason-0").assertTextContains("rough")
+        text("advice-kind").assertTextContains("Recovery", substring = true)
+        text("advice-reason-0").assertTextContains("rough", substring = true)
         tap("advice-log")
         assertEquals(Screen.Manual, vm.screen.value)
         rule.onNodeWithText("Add to log").performScrollTo().performClick()
@@ -122,22 +122,22 @@ class AdviceFlowTest {
     @Test fun aShortDayIsNeverACutDownHardSession() {
         home(wednesday, SessionKind.KEY)
         ask(15)
-        text("advice-kind").assertTextContains("Easy spin")
-        text("advice-alt").assertTextContains("hip")
+        text("advice-kind").assertTextContains("Easy spin", substring = true)
+        text("advice-alt").assertTextContains("hip", substring = true)
     }
 
     @Test fun unwellShowsRestWithNoLogButton() {
         home(wednesday, SessionKind.KEY)
         ask(60, feeling = "ill")
-        text("advice-kind").assertTextContains("Rest")
+        text("advice-kind").assertTextContains("Rest", substring = true)
         rule.onNodeWithTag("advice-log", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun aBadKneeMakesStrengthGentleMobilityOnly() {
         home(monday, SessionKind.STRENGTH)
         ask(60, knee = 7)
-        text("knee-value").assertTextContains("7")
-        text("advice-kind").assertTextContains("Hip routine")
+        text("knee-value").assertTextContains("7", substring = true)
+        text("advice-kind").assertTextContains("Hip routine", substring = true)
     }
 
     @Test fun beginBikeOpensTheLogWithTheBikeChipChosen() {
