@@ -1,7 +1,9 @@
 package com.calum.traininglog.core
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /**
@@ -85,6 +87,34 @@ object Coach {
         val bonus = (extra.toDouble() / maxOf(1, p.total)).coerceIn(0.0, 1.0)
         return GoodWeek(p.done, p.total, progress, bonus, fromPlan = true)
     }
+
+    /**
+     * Is the weekly check-in due (docs/bike-coach-spec.md D11)? Yes on Saturday and Sunday of a race-plan week when no
+     * check-in was saved since that Saturday. Not due while the race plan is off, before week 1 (the kick-off), in the race
+     * week itself, once the maintenance plan has taken over, or with nothing logged yet (a new install has nothing to
+     * summarise). It is always available from Home "More..." whatever this says. The Home card and the Saturday
+     * notification both ask this.
+     */
+    fun checkInDue(profile: Profile, records: List<SessionRecord>, today: LocalDate): Boolean {
+        val cfg = profile.settings.racePlan
+        if (!cfg.enabled || records.isEmpty()) return false
+        if (today.dayOfWeek != DayOfWeek.SATURDAY && today.dayOfWeek != DayOfWeek.SUNDAY) return false
+        if (today < RacePlanner.planStart(cfg.raceDate) || today > RacePlanner.raceWeekEnd(cfg.raceDate)) return false
+        if (today >= cfg.raceDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))) return false
+        val saturday = WeeklyCheckIn.saturdayOf(today)
+        return profile.checkIns.none { it.date >= saturday }
+    }
+
+    /** The check-in progress summary for the week of [today]. Pass the already built [plan] (null: the race plan is off). */
+    fun checkInSummary(plan: RacePlan?, records: List<SessionRecord>, profile: Profile, today: LocalDate): WeeklyCheckIn.Summary =
+        WeeklyCheckIn.summarize(plan, records, profile, today)
+
+    /**
+     * The changes to propose for next week and the longer plan (docs/bike-coach-spec.md D10): empty while the race plan is
+     * off. The only caller of [WeeklyCheckIn.propose] (`CoachRulesTest`).
+     */
+    fun checkInProposal(plan: RacePlan?, records: List<SessionRecord>, answers: WeeklyCheckIn.Answers, profile: Profile, today: LocalDate): List<WeeklyCheckIn.Change> =
+        WeeklyCheckIn.propose(WeeklyCheckIn.summarize(plan, records, profile, today), answers, profile, today)
 
     fun nextUpText(records: List<SessionRecord>, profile: Profile, today: LocalDate): String? =
         nextUpText(racePlan(profile, records, today), records, profile, today)

@@ -1,6 +1,8 @@
 package com.calum.traininglog.core
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.KSerializer
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -35,6 +37,8 @@ enum class SkipReason(val label: String) {
     }
 }
 
+object LocalDateListSerializer : KSerializer<List<LocalDate>> by ListSerializer(LocalDateSerializer)
+
 /** The session of [kind] planned on [fromDate] is done on [toDate] instead (same Monday-Sunday week). [title] is only for display. */
 @Serializable
 data class PlanMove(
@@ -54,12 +58,27 @@ data class PlanSkip(
     @Serializable(with = LocalDateSerializer::class) val recordedOn: LocalDate = date,
 )
 
+/**
+ * The hard session(s) of the week starting [weekStart] (a Monday) are replaced by easy ones of the same length, from the
+ * weekly check-in ([WeeklyCheckIn]). With [noRun] the easy sessions have no running either (a sore knee). Never applied to
+ * the taper or race weeks. Undo is deleting the fact.
+ */
+@Serializable
+data class PlanEasyWeek(
+    @Serializable(with = LocalDateSerializer::class) val weekStart: LocalDate,
+    val noRun: Boolean = false,
+)
+
 @Serializable
 data class PlanAdjustments(
     val moves: List<PlanMove> = emptyList(),
     val skips: List<PlanSkip> = emptyList(),
     /** The replan alert stays quiet until this day (see [PlanHealth.assess]). */
     @Serializable(with = LocalDateSerializer::class) val replanDismissedUntil: LocalDate? = null,
+    /** Mondays of weeks that repeat the week before instead of adding load ("repeat this week", from the weekly check-in). */
+    @Serializable(with = LocalDateListSerializer::class) val holdWeeks: List<LocalDate> = emptyList(),
+    /** Weeks whose hard session is swapped for an easy one (from the weekly check-in). */
+    val easyWeeks: List<PlanEasyWeek> = emptyList(),
 ) {
     /** Drops moves and skips older than [KEEP_DAYS] days (and an expired snooze). */
     fun pruned(today: LocalDate): PlanAdjustments {
@@ -68,6 +87,8 @@ data class PlanAdjustments(
             moves = moves.filter { maxOf(it.fromDate, it.toDate) >= cut },
             skips = skips.filter { it.date >= cut },
             replanDismissedUntil = replanDismissedUntil?.takeIf { it >= today },
+            holdWeeks = holdWeeks.filter { it.plusDays(6) >= cut },
+            easyWeeks = easyWeeks.filter { it.weekStart.plusDays(6) >= cut },
         )
     }
 

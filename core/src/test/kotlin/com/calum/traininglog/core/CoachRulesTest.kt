@@ -51,4 +51,18 @@ class CoachRulesTest {
         // Allowlist: Coach.advise only. SessionAdvisor.kt itself defines it and its own tests live under src/test.
         assertEquals(setOf("Coach.kt"), callers("SessionAdvisor.advise("))
     }
+
+    @Test fun onlyCoachProposesWeeklyCheckInChanges() {
+        // Allowlist: Coach.checkInProposal / Coach.checkInSummary only. WeeklyCheckIn.kt defines them and its tests live
+        // under src/test. A screen or notification that wants a proposal or the summary asks Coach (D10, D11).
+        assertEquals(setOf("Coach.kt"), callers("WeeklyCheckIn.propose(") + callers("WeeklyCheckIn.summarize("))
+    }
+
+    @Test fun onlyTheCheckInLogicAndTheCheckInScreenTouchTheStoredCheckIns() {
+        // Privacy (D10): answers and notes stay in Profile.checkIns on the phone. Models.kt declares the field and
+        // WeeklyCheckIn.kt owns it; Coach.kt reads it for checkInDue; Store.kt only names it in the 3 -> 4 migration comment
+        // (it writes the whole profile to the one local file and never to GitHub). Nothing that exports, syncs or uploads may mention it.
+        // A later ticket (the check-in screen, T8) adds its file here with a comment saying why.
+        assertEquals(setOf("Models.kt", "WeeklyCheckIn.kt", "Coach.kt", "Store.kt"), callers("checkIns"))
+    }
 }

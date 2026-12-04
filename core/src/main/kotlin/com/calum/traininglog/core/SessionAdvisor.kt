@@ -3,6 +3,7 @@ package com.calum.traininglog.core
 /** How well a rule is backed. Shown next to every advisor reason (docs/bike-coach-spec.md section 3). */
 enum class EvidenceTag { EVIDENCE, PARTLY, DESIGN }
 
+@kotlinx.serialization.Serializable
 data class Reason(val tag: EvidenceTag, val text: String)
 
 enum class AdviceKind { BIKE, STRENGTH_GYM, STRENGTH_HOME, HIP_ROUTINE, EASY_SPIN, REST }

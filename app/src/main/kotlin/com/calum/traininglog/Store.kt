@@ -311,7 +311,7 @@ class Store(
 
     companion object {
         /** Bump together with a [Migration] from the previous number. */
-        const val CURRENT_SCHEMA = 3
+        const val CURRENT_SCHEMA = 4
 
         /**
          * Upgrade steps, one per version. 1 -> 2 only ADDS the `trash` list (empty by default), so the tree is passed
@@ -319,8 +319,11 @@ class Store(
          * (they would drop the trash), which is exactly what the "newer app" guard is for.
          * 2 -> 3 only ADDS the BIKE session type, `SessionRecord.ride` and `UserSettings.ftpWatts` (all optional), so
          * again nothing is touched. An older app would fail on a BIKE record, so it is refused the same way.
+         * 3 -> 4 only ADDS `Profile.checkIns` (the private weekly check-in answers and accepted changes, empty by
+         * default) and two lists in `PlanAdjustments`, so nothing is touched. An older app would drop the check-ins on
+         * its next save, so it is refused the same way.
          */
-        val MIGRATIONS: List<Migration> = listOf(Migration(1) { it }, Migration(2) { it })
+        val MIGRATIONS: List<Migration> = listOf(Migration(1) { it }, Migration(2) { it }, Migration(3) { it })
         const val KEEP = 14
         const val KEEP_WEEKS = 12
         const val KEEP_SPECIAL = 20

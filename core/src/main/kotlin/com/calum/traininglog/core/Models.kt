@@ -162,6 +162,11 @@ data class Profile(
     val planAdjustments: PlanAdjustments = PlanAdjustments(),
     /** Mat routine progression: the seconds and variant last done per exercise id, and how it went (see [CoreProgression]). */
     val coreProgress: Map<String, CoreProgressEntry> = emptyMap(),
+    /**
+     * Weekly check-ins: the answers and the accepted changes (see [WeeklyCheckIn]). PRIVATE: feelings and notes stay on
+     * the phone. Never part of the public export, the public import or the GitHub files (privacy tests). Schema 4.
+     */
+    val checkIns: List<WeeklyCheckIn.Record> = emptyList(),
 )
 
 /** Rest weekdays a new (or older, field-less) profile starts with: Tuesday and Friday. */
