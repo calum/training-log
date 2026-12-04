@@ -2,6 +2,10 @@
 
 What changed in each release, in plain language, newest first. The release workflow copies the matching `## vX.Y.Z` section into the GitHub release, and the app shows it as "What's new" before you tap Update.
 
+## Unreleased
+
+- "I have some time" now also asks how your knee is today (optional) and gives advice for the time you choose: a bike session by category (sweet spot, endurance and so on) or strength at the gym or at home, whichever fits, with the reason, a small EVIDENCE / PARTLY / DESIGN label saying how well backed it is, and a shorter option. "Log it" opens the log already filled in. Short chips (15 and 20 minutes) were added and no time is pre-selected. What the plan schedules is unchanged.
+
 ## v0.12.2
 
 - Tell the app how much time you have: the Today's session card now asks "How much time do you have for lifting?" with big chips (20, 25, 30, 40, 50, 60 minutes, with your planned time marked). Tap one and the session rebuilds straight away: more time brings the upper-body lifts back, less time trims it, and the card shows what was added or left out. The chips also appear in the list view, and the choice only applies to that session.

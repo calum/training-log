@@ -295,8 +295,8 @@ class AppViewModel @JvmOverloads constructor(
             SessionType.CORE -> prepareCore(minutes)
             SessionType.HIKE -> { hikePrepare(); go(Screen.Light(type)) }
             SessionType.HYROX -> { hyroxPrepare(emptySet(), minutes); go(Screen.HyroxSession(emptySet())) }
-            // No guided bike session yet: rides are logged by hand (the picker does not offer BIKE either).
-            SessionType.BIKE -> go(Screen.Manual)
+            // No guided bike session yet: rides are logged by hand, with the Bike chip already chosen.
+            SessionType.BIKE -> openManualLog(ManualPrefill(SessionType.BIKE, minutes))
             null -> home()
         }
     }
@@ -1161,6 +1161,17 @@ class AppViewModel @JvmOverloads constructor(
         home()
     }
 
+    private var manualPrefill: ManualPrefill? = null
+
+    /** Opens the manual log, optionally pre-filled (a bike advice "Log it", or [begin] with BIKE). */
+    fun openManualLog(prefill: ManualPrefill? = null) {
+        manualPrefill = prefill
+        go(Screen.Manual)
+    }
+
+    /** The pre-fill for the manual log screen being opened; handed over once so it never leaks into a later visit. */
+    internal fun takeManualPrefill(): ManualPrefill? = manualPrefill.also { manualPrefill = null }
+
     /** Add a session that already happened, without running a live activity. */
     fun saveManual(type: SessionType, daysAgo: Int, minutes: Int, style: TreadmillStyle?, note: String, ride: RideLog? = null) {
         val date = today.minusDays(daysAgo.toLong())
@@ -1453,3 +1464,6 @@ class AppViewModel @JvmOverloads constructor(
         viewModelScope.launch { hike.ui.collect { autosaveHike(it) } }
     }
 }
+
+/** What "Log it" on the advice hands to the manual log: the type, the minutes and (for a ride) the category. */
+data class ManualPrefill(val type: SessionType, val minutes: Int, val category: com.calum.traininglog.core.BikeCategory? = null)

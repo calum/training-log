@@ -30,12 +30,13 @@ private fun whenLabel(d: Int) = when (d) { 0 -> "Today"; 1 -> "Yesterday"; else 
 
 @Composable
 fun ManualLogScreen(vm: AppViewModel) {
-    var type by remember { mutableStateOf(SessionType.TREADMILL) }
+    val prefill = remember { vm.takeManualPrefill() }
+    var type by remember { mutableStateOf(prefill?.type ?: SessionType.TREADMILL) }
     var daysAgo by remember { mutableIntStateOf(0) }
-    var minutes by remember { mutableIntStateOf(30) }
+    var minutes by remember { mutableIntStateOf(prefill?.minutes?.coerceIn(5, 300) ?: 30) }
     var style by remember { mutableStateOf(TreadmillStyle.STEADY) }
     var note by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<BikeCategory?>(null) }
+    var category by remember { mutableStateOf(prefill?.category) }
     var avgText by remember { mutableStateOf("") }
     var npText by remember { mutableStateOf("") }
     var tssText by remember { mutableStateOf("") }
@@ -45,7 +46,8 @@ fun ManualLogScreen(vm: AppViewModel) {
         Title("Log a session")
         Muted("Already done it? Add it here without starting an activity.")
         SectionCard(title = "What was it?") {
-            ChipFlow(listOf(SessionType.TREADMILL, SessionType.CORE, SessionType.HIKE, SessionType.BIKE), type, ::typeName) { type = it }
+            // Gym is only offered when it arrives pre-filled (a home or gym strength advice); gym sessions are otherwise logged live.
+            ChipFlow(listOfNotNull(SessionType.TREADMILL, SessionType.CORE, SessionType.HIKE, SessionType.BIKE, SessionType.GYM.takeIf { prefill?.type == SessionType.GYM }), type, ::typeName) { type = it }
         }
         SectionCard(title = "When?") {
             ChipFlow((0..2).toList(), daysAgo, ::whenLabel) { daysAgo = it }
