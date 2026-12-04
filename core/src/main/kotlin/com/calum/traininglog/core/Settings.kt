@@ -48,6 +48,10 @@ data class UserSettings(
     val reminderMinute: Int = 0,
     @Serializable(with = DayOfWeekSetSerializer::class) val reminderDays: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
     val reminderMaxPerWeek: Int = 3,
+    // Saturday weekly check-in reminder (D12): its own switch and time, separate from the evening nudge above
+    val checkInReminderEnabled: Boolean = true,
+    val checkInReminderHour: Int = 9,
+    val checkInReminderMinute: Int = 0,
     // Hyrox
     val hyroxDivision: HyroxDivision = HyroxDivision.MEN_OPEN,
     /** Race-weight overrides by station id (kg; per hand for the farmers carry), for editing the stored standards. */
@@ -139,6 +143,8 @@ data class UserSettings(
         reminderHour = reminderHour.coerceIn(0, 23),
         reminderMinute = reminderMinute.coerceIn(0, 59),
         reminderMaxPerWeek = reminderMaxPerWeek.coerceIn(REMINDER_MAX_RANGE),
+        checkInReminderHour = checkInReminderHour.coerceIn(0, 23),
+        checkInReminderMinute = checkInReminderMinute.coerceIn(0, 59),
         hyroxTransitionSec = HyroxSim.snapTransition(hyroxTransitionSec),
         hyroxRunSpeedKmh = HyroxRuns.snapSpeed(hyroxRunSpeedKmh),
         hyroxRunInclinePct = roundTo(hyroxRunInclinePct.coerceIn(HyroxRuns.INCLINE_RANGE), 0.5),

@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.drawable.Icon
@@ -35,7 +36,9 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         UpdateManager.check(this)
         ReminderManager.onAppStart(this)
+        runCatching { CheckInReminderManager.onAppStart(this) }
         setContent { AppRoot(vm, inPip) }
+        if (savedInstanceState == null) routeIntent(intent)
         // Keep PiP params (auto-enter flag and Pause/Resume button) in step with the session, on any thread of
         // events: start, pause, resume, finish, end.
         lifecycleScope.launch {
@@ -43,6 +46,25 @@ class MainActivity : ComponentActivity() {
                 .distinctUntilChanged()
                 .collect { updatePipParams() }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        routeIntent(intent)
+    }
+
+    /** The weekly check-in notification opens the Check-in screen; any other launch just opens the app. */
+    private fun routeIntent(i: Intent?) {
+        if (i?.getStringExtra(EXTRA_OPEN) == OPEN_CHECK_IN) {
+            i.removeExtra(EXTRA_OPEN)
+            vm.go(Screen.CheckIn)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN = "open"
+        const val OPEN_CHECK_IN = "check_in"
     }
 
     override fun onStart() {
