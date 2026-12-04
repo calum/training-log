@@ -34,7 +34,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.calum.traininglog.core.Advice
+import com.calum.traininglog.core.AdviceKind
 import com.calum.traininglog.core.Coach
+import com.calum.traininglog.core.EvidenceTag
+import com.calum.traininglog.core.SessionType
+import com.calum.traininglog.core.Suggestion
 import com.calum.traininglog.core.Feeling
 import com.calum.traininglog.core.HealthLevel
 import com.calum.traininglog.core.MoveOption
@@ -195,7 +200,7 @@ internal object PlanDay {
 
 // ------------------------------------------------------------------------------------------------ I have some time
 
-private val TIME_CHIPS = listOf(20, 30, 45, 60, 90)
+private val TIME_CHIPS = listOf(15, 20, 30, 45, 60, 90)
 private val FEELINGS = listOf(Feeling.GOOD to "Good", Feeling.OKAY to "Okay", Feeling.ROUGH to "Rough", Feeling.ILL to "Unwell")
 
 private enum class TodayPanel { NONE, TIME, SKIP }
@@ -210,8 +215,11 @@ internal fun TodayActions(
     onStart: (PlannedSession) -> Unit, onProfile: ((Profile) -> Profile) -> Unit, modifier: Modifier = Modifier,
     /** Opens the time and energy picker ("Something different"); null leaves the button out. */
     onFreeChoice: (() -> Unit)? = null,
+    /** Opens the manual log pre-filled from the advice ("Log it"). Null (the Plan screen) leaves the advice out. */
+    onLogAdvice: ((ManualPrefill) -> Unit)? = null,
 ) {
     if (plan.segmentOf(today) == null) return
+    var knee by remember { mutableStateOf(0) }
     var panel by remember { mutableStateOf(TodayPanel.NONE) }
     var minutes by remember { mutableStateOf<Int?>(null) }
     var feeling by remember { mutableStateOf(Feeling.OKAY) }
@@ -250,12 +258,28 @@ internal fun TodayActions(
                         DayPickChip(label, null, feeling == f, true, { feeling = f }, Modifier.weight(1f).testTag("feeling-${f.name.lowercase()}"))
                     }
                 }
+                Text("KNEE TODAY (OPTIONAL)", style = AppType.eyebrow, color = AppColors.textMuted)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    SecondaryButton("-", { knee = maxOf(0, knee - 1) }, Modifier.testTag("knee-minus"))
+                    Text(
+                        if (knee == 0) "0 (fine)" else "$knee / 10", Modifier.weight(1f).testTag("knee-value"),
+                        style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary, textAlign = TextAlign.Center,
+                    )
+                    SecondaryButton("+", { knee = minOf(10, knee + 1) }, Modifier.testTag("knee-plus"))
+                }
                 val m = minutes
                 if (m != null) {
                     val s = remember(m, feeling, plan, records, profile, today) {
                         RacePlanner.suggestForTime(plan, records, today, m, feeling, null, profile)
                     }
                     TimeSuggestionCard(s, onStart = { panel = TodayPanel.NONE; onStart(it) }, onRest = { panel = TodayPanel.NONE })
+                    if (onLogAdvice != null) {
+                        // The slot is today's open planned session (null on a free day: free choice by feeling and time).
+                        val advice = remember(todays, m, feeling, knee, profile) {
+                            Coach.advise(todays, m, feeling, knee, profile.settings, profile.settings.ftpWatts)
+                        }
+                        if (advice != null) AdviceCard(advice, onLog = { panel = TodayPanel.NONE; onLogAdvice(it) })
+                    }
                 }
             }
             TodayPanel.SKIP -> if (todays != null) SkipPanel(
@@ -268,6 +292,49 @@ internal fun TodayActions(
                 onCancel = { panel = TodayPanel.NONE }, title = "SKIP TODAY",
             )
         }
+    }
+}
+
+private fun adviceLabel(k: AdviceKind) = when (k) {
+    AdviceKind.BIKE -> "Bike"; AdviceKind.EASY_SPIN -> "Easy spin"; AdviceKind.STRENGTH_GYM -> "Strength, gym"
+    AdviceKind.STRENGTH_HOME -> "Strength, home"; AdviceKind.HIP_ROUTINE -> "Hip routine"; AdviceKind.REST -> "Rest"
+}
+
+private fun tagLabel(t: EvidenceTag) = when (t) { EvidenceTag.EVIDENCE -> "EVIDENCE"; EvidenceTag.PARTLY -> "PARTLY"; EvidenceTag.DESIGN -> "DESIGN" }
+
+/** What "Log it" pre-fills for a suggestion; null for a hip routine or rest (there is no matching log type). */
+internal fun logPrefill(s: Suggestion): ManualPrefill? = when (s.kind) {
+    AdviceKind.BIKE, AdviceKind.EASY_SPIN -> ManualPrefill(SessionType.BIKE, s.minutes, s.category)
+    AdviceKind.STRENGTH_GYM, AdviceKind.STRENGTH_HOME -> ManualPrefill(SessionType.GYM, s.minutes)
+    AdviceKind.HIP_ROUTINE, AdviceKind.REST -> null
+}
+
+/**
+ * The advice from [Coach.advise] under "I have some time": the kind, a plain description, each reason with its
+ * evidence tag (EVIDENCE / PARTLY / DESIGN), the shorter alternative and a "Log it" button. Tags: advice-card,
+ * advice-kind, advice-primary, advice-reason-N, advice-tag-N, advice-alt, advice-log.
+ */
+@Composable
+internal fun AdviceCard(advice: Advice, onLog: (ManualPrefill) -> Unit) {
+    val p = advice.primary
+    Column(
+        Modifier.fillMaxWidth().testTag("advice-card").clip(AppShapes.medium).background(AppColors.surfaceRaised).padding(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text("ADVICE", style = AppType.eyebrow, color = AppColors.textMuted)
+        Pill(adviceLabel(p.kind) + (p.category?.let { ": ${it.label}" } ?: ""), Modifier.testTag("advice-kind"), color = AppColors.primary)
+        Text(p.description, Modifier.testTag("advice-primary"), style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary)
+        if (p.kind != AdviceKind.REST) Text("${p.minutes} min", style = MaterialTheme.typography.bodyMedium, color = AppColors.textMuted)
+        advice.reasons.forEachIndexed { i, r ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.Top) {
+                Text(tagLabel(r.tag), Modifier.testTag("advice-tag-$i"), style = MaterialTheme.typography.labelSmall, color = AppColors.info)
+                Text(r.text, Modifier.weight(1f).testTag("advice-reason-$i"), style = MaterialTheme.typography.bodySmall, color = AppColors.textMuted)
+            }
+        }
+        advice.alternative?.let { a ->
+            Text("Shorter: ${a.description} (${a.minutes} min)", Modifier.testTag("advice-alt"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+        }
+        logPrefill(p)?.let { pre -> BigActionButton("Log it", onClick = { onLog(pre) }, modifier = Modifier.testTag("advice-log")) }
     }
 }
 

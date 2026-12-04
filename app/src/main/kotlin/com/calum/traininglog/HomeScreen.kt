@@ -115,7 +115,7 @@ fun HomeScreen(vm: AppViewModel) {
                     TodayCard(
                         racePlan, data.records, profile, today, plannedToday, restToday,
                         onOpen = { vm.go(Screen.RacePlan) }, onStart = { vm.launchPlanned(it) }, onProfile = { f -> vm.updateProfile(f) },
-                        onFreeChoice = { vm.go(Screen.Start) },
+                        onFreeChoice = { vm.go(Screen.Start) }, onLogAdvice = { vm.openManualLog(it) },
                         onTrainAnyway = { vm.updateProfile { RestDays.trainAnyway(it, today) }; vm.go(Screen.Start) },
                     )
                 } else {
@@ -198,7 +198,7 @@ fun HomeScreen(vm: AppViewModel) {
                         SecondaryButton(if (more) "Less" else "More…", onClick = { more = !more }, accent = AppColors.textMuted, modifier = Modifier.weight(1f).testTag("home-more"))
                     }
                     if (more) {
-                        SecondaryButton("Log a session I already did", onClick = { vm.go(Screen.Manual) }, modifier = Modifier.fillMaxWidth())
+                        SecondaryButton("Log a session I already did", onClick = { vm.openManualLog() }, modifier = Modifier.fillMaxWidth())
                         SecondaryButton("Settings", onClick = { vm.go(Screen.Settings) }, modifier = Modifier.fillMaxWidth())
                         SecondaryButton("Export for Claude", onClick = { vm.go(Screen.Export) }, modifier = Modifier.fillMaxWidth())
                         SecondaryButton("Backup & sync", onClick = { vm.go(Screen.Backup) }, modifier = Modifier.fillMaxWidth())
@@ -311,7 +311,7 @@ private fun whenText(date: LocalDate, today: LocalDate): String = when (date) {
 private fun TodayCard(
     plan: RacePlan, records: List<SessionRecord>, profile: Profile, today: LocalDate, plannedToday: PlannedSession?, restToday: Boolean,
     onOpen: () -> Unit, onStart: (PlannedSession) -> Unit, onProfile: ((Profile) -> Profile) -> Unit,
-    onFreeChoice: () -> Unit, onTrainAnyway: () -> Unit,
+    onFreeChoice: () -> Unit, onTrainAnyway: () -> Unit, onLogAdvice: (ManualPrefill) -> Unit,
 ) {
     val week = RacePlanner.thisWeek(plan, today)
     val done = if (week != null) RacePlanFormat.doneSessions(week, records, today) else emptySet()
@@ -385,7 +385,7 @@ private fun TodayCard(
         RacePlanFormat.kickoffStatus(plan, today)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.info)
         }
-        TodayActions(plan, records, profile, today, onStart, onProfile, onFreeChoice = onFreeChoice)
+        TodayActions(plan, records, profile, today, onStart, onProfile, onFreeChoice = onFreeChoice, onLogAdvice = onLogAdvice)
     }
 }
 
