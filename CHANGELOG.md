@@ -5,6 +5,7 @@ What changed in each release, in plain language, newest first. The release workf
 ## Unreleased
 
 - "I have some time" now also asks how your knee is today (optional) and gives advice for the time you choose: a bike session by category (sweet spot, endurance and so on) or strength at the gym or at home, whichever fits, with the reason, a small EVIDENCE / PARTLY / DESIGN label saying how well backed it is, and a shorter option. "Log it" opens the log already filled in. Short chips (15 and 20 minutes) were added and no time is pre-selected. What the plan schedules is unchanged.
+- Logging a home strength session from that advice saves it as "Home strength" with the minutes, how you felt and your knee score, and counts toward your planned strength session. It does not touch your lifting weights, deload timing or easing-back-in count, and it adds no exercise lines to the public export.
 
 ## v0.12.2
 

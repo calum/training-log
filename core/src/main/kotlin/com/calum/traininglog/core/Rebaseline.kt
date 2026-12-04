@@ -46,7 +46,7 @@ object Rebaseline {
     const val SESSIONS = 3
 
     fun status(records: List<SessionRecord>, today: LocalDate): RebaselineStatus {
-        val dates = records.filter { it.type == SessionType.GYM }.map { it.date }.sorted()
+        val dates = records.filter { it.type == SessionType.GYM && !it.isHomeStrength }.map { it.date }.sorted()
         // Index of the first session after the latest break (0 = start of history).
         var start = 0
         for (i in 1 until dates.size) {
