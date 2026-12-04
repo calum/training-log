@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.calum.traininglog.core.BikeCategory
+import com.calum.traininglog.core.Feeling
 import com.calum.traininglog.core.RideLoad
 import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.SessionType
@@ -87,7 +88,13 @@ fun ManualLogScreen(vm: AppViewModel) {
             }
         }
         OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
-        BigActionButton("Add to log", onClick = { vm.saveManual(type, daysAgo, minutes, style, note, if (type == SessionType.BIKE) ride() else null) })
+        BigActionButton("Add to log", onClick = {
+            val home = prefill?.takeIf { it.dayLabel != null && type == it.type } // the home strength advice, still a GYM log
+            vm.saveManual(
+                type, daysAgo, minutes, style, note, if (type == SessionType.BIKE) ride() else null,
+                feeling = home?.feeling ?: Feeling.GOOD, kneePain = home?.kneePain, dayLabel = home?.dayLabel,
+            )
+        })
         Muted("Gym sessions are logged live so each set's weight and effort feed your progression.")
         SecondaryButton("Back", onClick = { vm.back() }, modifier = Modifier.fillMaxWidth())
     }

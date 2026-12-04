@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.calum.traininglog.core.Advice
 import com.calum.traininglog.core.AdviceKind
 import com.calum.traininglog.core.Coach
+import com.calum.traininglog.core.HOME_STRENGTH_LABEL
 import com.calum.traininglog.core.EvidenceTag
 import com.calum.traininglog.core.SessionType
 import com.calum.traininglog.core.Suggestion
@@ -278,7 +279,11 @@ internal fun TodayActions(
                         val advice = remember(todays, m, feeling, knee, profile) {
                             Coach.advise(todays, m, feeling, knee, profile.settings, profile.settings.ftpWatts)
                         }
-                        if (advice != null) AdviceCard(advice, onLog = { panel = TodayPanel.NONE; onLogAdvice(it) })
+                        if (advice != null) AdviceCard(advice, onLog = { pre ->
+                            panel = TodayPanel.NONE
+                            // A home strength log keeps what was said in the panel (knee 0 = not given); every other log is unchanged.
+                            onLogAdvice(if (pre.dayLabel != null) pre.copy(feeling = feeling, kneePain = knee.takeIf { it > 0 }) else pre)
+                        })
                     }
                 }
             }
@@ -305,7 +310,8 @@ private fun tagLabel(t: EvidenceTag) = when (t) { EvidenceTag.EVIDENCE -> "EVIDE
 /** What "Log it" pre-fills for a suggestion; null for a hip routine or rest (there is no matching log type). */
 internal fun logPrefill(s: Suggestion): ManualPrefill? = when (s.kind) {
     AdviceKind.BIKE, AdviceKind.EASY_SPIN -> ManualPrefill(SessionType.BIKE, s.minutes, s.category)
-    AdviceKind.STRENGTH_GYM, AdviceKind.STRENGTH_HOME -> ManualPrefill(SessionType.GYM, s.minutes)
+    AdviceKind.STRENGTH_GYM -> ManualPrefill(SessionType.GYM, s.minutes)
+    AdviceKind.STRENGTH_HOME -> ManualPrefill(SessionType.GYM, s.minutes, dayLabel = HOME_STRENGTH_LABEL)
     AdviceKind.HIP_ROUTINE, AdviceKind.REST -> null
 }
 

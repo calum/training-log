@@ -10,6 +10,7 @@ import com.calum.traininglog.core.TreadmillStatsCalc
 import kotlinx.coroutines.launch
 import com.calum.traininglog.core.CalfMode
 import com.calum.traininglog.core.Coach
+import com.calum.traininglog.core.isHomeStrength
 import com.calum.traininglog.core.RideLoad
 import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.workResults
@@ -323,7 +324,7 @@ class AppViewModel @JvmOverloads constructor(
     /** The one place a gym session is built, at the start and whenever the lifting time is changed: same records, deload, easing back in and settings. */
     private fun buildGymPlan(lifting: Int): GymPlan {
         val records = _data.value.records
-        val gymDates = records.filter { it.type == SessionType.GYM }.map { it.date }
+        val gymDates = records.filter { it.type == SessionType.GYM && !it.isHomeStrength }.map { it.date }
         val deload = Progression.deloadDue(gymDates, _data.value.profile.lastDeload, today, settings = _data.value.profile.settings)
         return GymBuilder.build(lifting, records, today, deload, rebaseline = Rebaseline.status(records, today), settings = _data.value.profile.settings)
     }
@@ -1173,11 +1174,14 @@ class AppViewModel @JvmOverloads constructor(
     internal fun takeManualPrefill(): ManualPrefill? = manualPrefill.also { manualPrefill = null }
 
     /** Add a session that already happened, without running a live activity. */
-    fun saveManual(type: SessionType, daysAgo: Int, minutes: Int, style: TreadmillStyle?, note: String, ride: RideLog? = null) {
+    fun saveManual(
+        type: SessionType, daysAgo: Int, minutes: Int, style: TreadmillStyle?, note: String, ride: RideLog? = null,
+        feeling: Feeling = Feeling.GOOD, kneePain: Int? = null, dayLabel: String? = null,
+    ) {
         val date = today.minusDays(daysAgo.toLong())
         val record = SessionRecord(
             id = UUID.randomUUID().toString(), date = date, type = type,
-            minutesAvailable = minutes, minutesActual = minutes, feeling = Feeling.GOOD,
+            minutesAvailable = minutes, minutesActual = minutes, feeling = feeling, kneePain = kneePain, dayLabel = dayLabel,
             treadmill = if (type == SessionType.TREADMILL) {
                 TreadmillLog(style ?: TreadmillStyle.STEADY, minutes * 60, minutes * 60, null)
             } else null,
@@ -1466,4 +1470,8 @@ class AppViewModel @JvmOverloads constructor(
 }
 
 /** What "Log it" on the advice hands to the manual log: the type, the minutes and (for a ride) the category. */
-data class ManualPrefill(val type: SessionType, val minutes: Int, val category: com.calum.traininglog.core.BikeCategory? = null)
+data class ManualPrefill(
+    val type: SessionType, val minutes: Int, val category: com.calum.traininglog.core.BikeCategory? = null,
+    /** Home strength only: what the user told the "I have some time" panel, saved with the record. */
+    val feeling: com.calum.traininglog.core.Feeling? = null, val kneePain: Int? = null, val dayLabel: String? = null,
+)

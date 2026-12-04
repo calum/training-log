@@ -118,6 +118,16 @@ data class SessionRecord(
     val ride: RideLog? = null,
 )
 
+/** The `dayLabel` of a home strength session logged from the advice ("Log it"): a GYM record with no exercises. */
+const val HOME_STRENGTH_LABEL = "Home strength"
+
+/**
+ * True for a home strength log (see [HOME_STRENGTH_LABEL]): a GYM record with no exercises. It counts as strength for
+ * the week and matches a planned strength session, but it is not a barbell session, so it must not move the gym
+ * break, easing-in or deload clocks. Plain gym logs and older records are untouched by this.
+ */
+val SessionRecord.isHomeStrength: Boolean get() = type == SessionType.GYM && exercises.isEmpty() && dayLabel == HOME_STRENGTH_LABEL
+
 /**
  * What the user chose to note about a ride. Every field is optional. [tss] is the training load; [tssEstimated] is
  * true when it was worked out from average watts and FTP rather than typed in from a head unit. Private: never

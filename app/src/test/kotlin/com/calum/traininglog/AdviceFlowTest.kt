@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.calum.traininglog.core.BikeCategory
 import com.calum.traininglog.core.Coach
+import com.calum.traininglog.core.Feeling
 import com.calum.traininglog.core.SessionKind
 import com.calum.traininglog.core.SessionType
 import org.junit.After
@@ -92,7 +93,7 @@ class AdviceFlowTest {
 
     @Test fun strengthAt30MinutesIsHomeNotTheGym() {
         val vm = home(monday, SessionKind.STRENGTH)
-        ask(30)
+        ask(30, feeling = "okay", knee = 2)
         text("advice-kind").assertTextContains("Strength, home", substring = true)
         text("advice-primary").assertTextContains("Home strength", substring = true)
         tap("advice-log")
@@ -102,6 +103,23 @@ class AdviceFlowTest {
         val r = onDisk().records.last()
         assertEquals(SessionType.GYM, r.type)
         assertEquals(30, r.minutesActual)
+        assertEquals("Home strength", r.dayLabel)
+        assertEquals(Feeling.OKAY, r.feeling)
+        assertEquals(2, r.kneePain)
+        assertTrue(r.exercises.isEmpty())
+    }
+
+    @Test fun logItFromTheGymAdviceSavesAPlainGymRecordWithNoDayLabel() {
+        home(monday, SessionKind.STRENGTH)
+        ask(60, feeling = "good", knee = 3)
+        text("advice-kind").assertTextContains("Strength, gym", substring = true)
+        tap("advice-log")
+        rule.onNodeWithText("Add to log").performScrollTo().performClick()
+        rule.waitForIdle()
+        val r = onDisk().records.last()
+        assertEquals(SessionType.GYM, r.type)
+        assertEquals(null, r.dayLabel)
+        assertTrue(r.exercises.isEmpty())
     }
 
     @Test fun roughFeelingOnAHardDayGivesEasyRidingAndLogItPrefillsABike() {
