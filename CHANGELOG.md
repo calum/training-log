@@ -2,12 +2,13 @@
 
 What changed in each release, in plain language, newest first. The release workflow copies the matching `## vX.Y.Z` section into the GitHub release, and the app shows it as "What's new" before you tap Update.
 
-## Unreleased
+## v0.13.0
 
+- Bike coach: ask for advice for the time you have. The coach also asks how you feel and how your knee is, then suggests a bike session by category (recovery, endurance, sweet spot, threshold, VO2max) or strength, sized to the minutes you give, with the reason and a small EVIDENCE / PARTLY / DESIGN label saying how well backed it is. You pick a matching workout in MyWhoosh yourself; the app suggests a search term and never copies workouts.
+- Gym or home strength, decided for you: the gym is offered when you have about 50 minutes (10 minutes of travel each way plus a lift), otherwise a home single-leg session; under about 20 minutes it is the hip routine or an easy spin. Logging a home session saves it as "Home strength" and does not disturb your lift progression.
+- Log a ride by hand: Bike in the manual log with category, minutes, average watts, normalised power and TSS. With only average watts and your FTP (Settings, Bike) the load is estimated and marked as an estimate. Rides count toward your good week.
 - Weekly check-in reminder: one quiet notification on Saturday morning (about 09:00) when your check-in is ready and not yet done. It names no workout, is dropped if it would arrive more than 2 hours late, and is separate from the evening nudge. Turn it off or change the time in Settings under "Weekly check-in reminder"; tapping it opens the check-in.
 - Weekly check-in: from More... (and a quiet card on Home at the weekend) you get a look back at the week, a few optional taps about how you feel and what next week can hold, and suggested changes to the plan, each with its reason and an EVIDENCE / PARTLY / DESIGN label. Accept, edit or keep each one, save, and undo it afterwards. "Copy summary for Claude" gives a plain text version. Your answers stay on this phone and never go into the export or sync.
-- "I have some time" now also asks how your knee is today (optional) and gives advice for the time you choose: a bike session by category (sweet spot, endurance and so on) or strength at the gym or at home, whichever fits, with the reason, a small EVIDENCE / PARTLY / DESIGN label saying how well backed it is, and a shorter option. "Log it" opens the log already filled in. Short chips (15 and 20 minutes) were added and no time is pre-selected. What the plan schedules is unchanged.
-- Logging a home strength session from that advice saves it as "Home strength" with the minutes, how you felt and your knee score, and counts toward your planned strength session. It does not touch your lifting weights, deload timing or easing-back-in count, and it adds no exercise lines to the public export.
 
 ## v0.12.2
 
