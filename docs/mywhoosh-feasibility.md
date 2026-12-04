@@ -2,6 +2,42 @@
 
 Status: research only, dated 4 Dec 2026. Nothing is implemented. Findings come from public web pages read on this date; items marked **(unverified)** rest on a single secondary source or on community posts, not on MyWhoosh documentation.
 
+## 0. Update, 4 Dec 2026: scope changed after review
+
+The research below stands. The design changed: **no workout files and no MyWhoosh sync.** Sections 5, 6, 8, 10 and 12 describe the file-export design and are kept as a record, not as the plan.
+
+### Decided with Calum
+
+- The coach recommends a **category plus a plain description** of the session. Calum picks a matching workout in the MyWhoosh catalogue himself.
+- Completed rides are **logged by hand**: category (pre-filled), minutes, optionally average watts, normalised power and TSS from MyWhoosh's summary. If only average watts is given, load is estimated from FTP and marked as an estimate. FTP is typed in and updated after a test. No Bluetooth or trainer connection.
+- The coach **asks first**: time available, how he feels, knee score. Nothing is sized to a default; 25 minutes gets a 25 minute prescription. A short day is never a cut-down hard session.
+- **Gym travel is 10 minutes each way** (`travelMinEachWay`, default 10). A planned gym strength session needs about 30 minutes plus 20 travelling, so the gym is offered from about 50 minutes available. Below that the **home session is chosen automatically**.
+- **Home strength** is single-leg work (single-leg Romanian deadlift, slow single-leg squat to a chair, single-leg calf raise, single-leg bridge), about 20 minutes plus the existing 10 minute hip and knee routine. Reps are whatever the move allows near failure, not 6-12. Squat variants stay gated by the knee score (5 or more drops them, 7 or more is gentle mobility only).
+- The bike never replaces strength as a strength stimulus. It is the fallback on a rough day, a flared knee, or by choice.
+
+### Rules and how strong each is
+
+| Rule | Basis | Strength |
+|---|---|---|
+| Any amount of activity counts; no minimum bout | WHO 2020 guidelines dropped the 10 minute bout rule (read via commentary: https://www.doi.org/10.1186/S12966-020-01048-W) | Guideline-level, secondary reading |
+| Heavy loads (gym) beat low loads for strength; growth is similar | Schoenfeld et al. 2017 meta-analysis https://pubmed.ncbi.nlm.nih.gov/28834797/ and a 2021 network meta-analysis https://pubmed.ncbi.nlm.nih.gov/33433148/ | Moderate. Abstracts only. |
+| Home low-load work taken near failure still builds muscle | Same reviews (their trials went to failure) | Partly. No bodyweight single-leg trial found; heavy-load advantage shrinks when tested on a different movement. |
+| Short low-volume intervals can match moderate riding for VO2max | https://pubmed.ncbi.nlm.nih.gov/30733142/ | Moderate for time efficiency, not for extra fitness; cycling effect smaller. Not used to prescribe hard work on short days. |
+| About 80% easy, about 20% hard | existing source 1 in `hyrox-plan-evidence.md` | Moderate for VO2peak, weak for performance |
+| Feeling steps a category down; rough means easy; unwell means rest | App rule | **Design choice.** Reviews of feeling-based loading disagree (https://pubmed.ncbi.nlm.nih.gov/35038063/). |
+| Under about 20 minutes: hip routine or an easy spin; structured work needs about 25 to 35 minutes | App rule | **Design choice** |
+| Block lengths and % FTP ranges per category | App rule | **Design choice** |
+
+### Weekly check-in (proposed, not yet agreed in detail)
+
+Once a week (default Sunday evening, never required): an automatic progress summary, a two minute tap interview (fatigue, sleep, soreness, mood or stress, knee, next week's time, anything coming up), then a **proposed** change to next week that Calum accepts, edits or declines. It reuses the existing rules (a week under 60% repeats, gap step-back, knee and illness rules) and adds fatigue and sleep as inputs. Self-reported wellbeing tracks training load well in a 56-study review (https://bjsm.bmj.com/content/50/5/281.short) but single-item measures are inconsistent in a later one (https://pmc.ncbi.nlm.nih.gov/articles/PMC7534939), so answers are signals and thresholds are design choices. Answers stay on the phone and out of the public sync. Rule-based and offline; an optional "copy summary" for pasting to Claude, as the replan card does. It is built last, after the bike log exists. Open: which day, next week only or the longer plan, whether the paste button is wanted.
+
+### To verify before building
+
+- Whether the planned-session time fitting (`GuidedPlan.kt`, comment "no gym travel") and `suggestForTime` take travel off. The gym builder does (`liftingMinutes`).
+- Where bike rides sit in the weekly good-week count (open question 4 below still applies).
+- The Coach rule: the category recommender is a selector beneath `Coach`, with an allowlist line in `CoachRulesTest`.
+
 ## 1. Summary
 
 | Question | Answer |
