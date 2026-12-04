@@ -62,7 +62,8 @@ class CoachRulesTest {
         // Privacy (D10): answers and notes stay in Profile.checkIns on the phone. Models.kt declares the field and
         // WeeklyCheckIn.kt owns it; Coach.kt reads it for checkInDue; Store.kt only names it in the 3 -> 4 migration comment
         // (it writes the whole profile to the one local file and never to GitHub). Nothing that exports, syncs or uploads may mention it.
-        // A later ticket (the check-in screen, T8) adds its file here with a comment saying why.
-        assertEquals(setOf("Models.kt", "WeeklyCheckIn.kt", "Coach.kt", "Store.kt"), callers("checkIns"))
+        // CheckInScreen.kt (T8) reads the just-saved record from the local profile to show it and offer Undo; it never
+        // exports, syncs or uploads it.
+        assertEquals(setOf("Models.kt", "WeeklyCheckIn.kt", "Coach.kt", "Store.kt", "CheckInScreen.kt"), callers("checkIns"))
     }
 }

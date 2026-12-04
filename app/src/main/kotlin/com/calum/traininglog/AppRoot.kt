@@ -128,6 +128,7 @@ fun AppRoot(vm: AppViewModel, inPip: Boolean) {
                     is Screen.HyroxSim -> HyroxSimScreen(vm, s.preset)
                     Screen.Export -> ExportScreen(vm)
                     Screen.Backup -> BackupScreen(vm)
+                    Screen.CheckIn -> CheckInScreen(vm)
                 }
             }
         }
