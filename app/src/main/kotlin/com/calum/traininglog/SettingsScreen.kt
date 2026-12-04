@@ -87,6 +87,9 @@ fun SettingsScreen(vm: AppViewModel) {
     LaunchedEffect(settings.reminderEnabled, settings.reminderHour, settings.reminderMinute) {
         runCatching { ReminderManager.schedule(context, settings) }
     }
+    LaunchedEffect(settings.checkInReminderEnabled, settings.checkInReminderHour, settings.checkInReminderMinute) {
+        runCatching { CheckInReminderManager.schedule(context, settings) }
+    }
 
     // Every change is saved straight away and kept inside its allowed range.
     fun update(f: (UserSettings) -> UserSettings) = vm.updateProfile { it.copy(settings = f(it.settings).sanitized()) }
@@ -328,6 +331,33 @@ fun SettingsScreen(vm: AppViewModel) {
                     "${settings.reminderMaxPerWeek}", "a week", label = "At most", open = openRow, onOpen = { openRow = it },
                     onMinus = { update { it.copy(reminderMaxPerWeek = it.reminderMaxPerWeek - 1) } },
                     onPlus = { update { it.copy(reminderMaxPerWeek = it.reminderMaxPerWeek + 1) } },
+                )
+            }
+        }
+
+        // ---- Weekly check-in reminder ----
+        GroupCard("Weekly check-in reminder", if (settings.checkInReminderEnabled) "On, Saturday ${String.format("%02d:%02d", settings.checkInReminderHour, settings.checkInReminderMinute)}" else "Off", open = "checkin-reminder" in openGroups, onToggle = { toggleGroup("checkin-reminder") }) {
+            Muted("One quiet note on Saturday morning when your weekly check-in is ready. Nothing if you have already done it, and it does not count towards the evening nudge. Nothing is lost if you ignore it.")
+            Row(Modifier.fillMaxWidth().heightIn(min = Spacing.minTap), verticalAlignment = Alignment.CenterVertically) {
+                Text("Weekly check-in reminder", color = AppColors.textPrimary, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = settings.checkInReminderEnabled,
+                    onCheckedChange = { on ->
+                        update { it.copy(checkInReminderEnabled = on) }
+                        if (on && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                )
+            }
+            if (settings.checkInReminderEnabled) {
+                val ciMinutes = settings.checkInReminderHour * 60 + settings.checkInReminderMinute
+                fun setCiTime(m: Int) {
+                    val t = Math.floorMod(m, 24 * 60)
+                    update { it.copy(checkInReminderHour = t / 60, checkInReminderMinute = t % 60) }
+                }
+                SettingRow(
+                    String.format("%02d:%02d", settings.checkInReminderHour, settings.checkInReminderMinute), "Saturday", label = "Check-in time", open = openRow, onOpen = { openRow = it },
+                    onMinus = { setCiTime(ciMinutes - 15) },
+                    onPlus = { setCiTime(ciMinutes + 15) },
                 )
             }
         }
