@@ -1,5 +1,6 @@
 package com.calum.traininglog.core
 
+import java.io.File
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +53,30 @@ class PublicExportTest {
             }
             assertFalse(Regex("\\bill\\b").containsMatchIn(all), "feeling leaked into $path")
         }
+    }
+
+    @Test fun weeklyCheckInAnswersNeverReachThePublicExportOrImport() {
+        val secret = "CHECKINSECRET-5521"
+        val records = listOf(tread("r1", "2026-10-06"), gym("g1", "2026-10-05", squat()))
+        val change = WeeklyCheckIn.Change.repeatWeek(LocalDate.parse("2026-10-12"), listOf(Reason(EvidenceTag.DESIGN, secret)))
+        val profile = WeeklyCheckIn.save(
+            Profile(), WeeklyCheckIn.Answers(fatigue = 4, sleep = 1, soreness = 5, stress = 5, knee = 9, weeklyMinutes = 4747, note = secret),
+            listOf(change), LocalDate.parse("2026-10-10"),
+        )
+        assertEquals(1, profile.checkIns.size)
+        // The public export takes records only, so a profile cannot reach it; prove it on the output as well.
+        for ((path, content) in PublicExport.files(records)) {
+            val all = (path + "\n" + content).lowercase()
+            for (bad in listOf("checkin", secret.lowercase(), "4747", "fatigue", "sleep", "soreness", "stress")) assertFalse(bad in all, "'$bad' leaked into $path")
+        }
+        // And nothing in the export or import code looks at the profile or the check-ins.
+        val roots = listOf(File("src/main/kotlin"), File("../core/src/main/kotlin")).filter { it.isDirectory }
+        for (name in listOf("PublicExport.kt", "PublicImport.kt")) {
+            val text = roots.flatMap { r -> r.walkTopDown().filter { it.name == name }.toList() }.first().readText()
+            assertFalse("checkIns" in text || "Profile" in text || "WeeklyCheckIn" in text, "$name touches the profile or the check-ins")
+        }
+        // Importing a public export gives back records only and leaves a profile's check-ins alone.
+        assertEquals(emptyList(), PublicImport.records(PublicExport.files(records)).filter { it.note != null })
     }
 
     @Test fun aRideIsAnOtherRowWithDateTypeAndMinutesOnly() {

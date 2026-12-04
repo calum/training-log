@@ -1,13 +1,16 @@
 package com.calum.traininglog
 
+import com.calum.traininglog.core.EvidenceTag
 import com.calum.traininglog.core.Feeling
 import com.calum.traininglog.core.BikeCategory
 import com.calum.traininglog.core.Profile
+import com.calum.traininglog.core.Reason
 import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.SessionRecord
 import com.calum.traininglog.core.SessionType
 import com.calum.traininglog.core.TrashedRecord
 import com.calum.traininglog.core.UserSettings
+import com.calum.traininglog.core.WeeklyCheckIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -262,14 +265,14 @@ class StoreTest {
         val original = main.readText()
         val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
         val d = s.load()
-        assertEquals(3, Store.CURRENT_SCHEMA)
+        assertEquals(4, Store.CURRENT_SCHEMA)
         assertEquals(data("a", "b").records, d.records)
         assertEquals(data("a", "b").profile, d.profile)
         assertEquals(emptyList(), d.trash)
         assertNull(s.lastLoadNote)
         val pre = File(dir, "backups").listFiles()!!.single { it.name.endsWith("-pre-v1.json") }
         assertEquals(original, pre.readText())
-        assertTrue(main.readText().contains("\"schemaVersion\": 3"))
+        assertTrue(main.readText().contains("\"schemaVersion\": 4"))
     }
 
     // ---- the real 2 -> 3 migration (adds the BIKE type, ride and ftpWatts) ----
@@ -294,12 +297,12 @@ class StoreTest {
   "schemaVersion": 2
 }"""
 
-    @Test fun aSchema2FileLoadsByteForByteMigratesToThreeAndLosesNothing() {
+    @Test fun aSchema2FileLoadsByteForByteMigratesToFourAndLosesNothing() {
         main.writeText(schema2File)
         val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
         val d = s.load()
-        assertEquals(3, Store.CURRENT_SCHEMA)
-        assertEquals(3, d.schemaVersion)
+        assertEquals(4, Store.CURRENT_SCHEMA)
+        assertEquals(4, d.schemaVersion)
         assertNull(s.lastLoadNote)
         assertFalse(s.blocked)
         assertEquals(listOf("g1", "t1", "c1", "h1", "x1"), d.records.map { it.id })
@@ -314,9 +317,9 @@ class StoreTest {
         // The untouched original is kept as the pre-migration copy, byte for byte.
         val pre = File(dir, "backups").listFiles()!!.single { it.name.endsWith("-pre-v2.json") }
         assertEquals(schema2File, pre.readText())
-        // Saving writes version 3 and keeps every record.
+        // Saving writes version 4 and keeps every record.
         assertTrue(s.save(d))
-        assertTrue(main.readText().contains("\"schemaVersion\": 3"))
+        assertTrue(main.readText().contains("\"schemaVersion\": 4"))
         assertEquals(d.records, Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.load().records)
     }
 
@@ -328,10 +331,72 @@ class StoreTest {
         val d = AppData(listOf(rec("a"), ride), Profile(settings = UserSettings(ftpWatts = 250)))
         val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
         assertTrue(s.save(d))
-        assertTrue(main.readText().contains("\"schemaVersion\": 3"))
+        assertTrue(main.readText().contains("\"schemaVersion\": 4"))
         val back = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.load()
         assertEquals(d.records, back.records)
         assertEquals(250, back.profile.settings.ftpWatts)
+    }
+
+    // ---- the real 3 -> 4 migration (adds Profile.checkIns and two PlanAdjustments lists) ----
+
+    /** A schema-3 file exactly as the previous app wrote it: a ride, a plan adjustment, no check-in fields. */
+    private val schema3File = """{
+  "records": [
+    {"id": "g1", "date": "2026-11-02", "type": "GYM", "minutesAvailable": 60, "minutesActual": 50, "feeling": "GOOD",
+     "exercises": [{"exerciseId": "squat", "sets": [{"weightKg": 80.0, "reps": 5, "targetReps": 5, "rir": 2}]}]},
+    {"id": "b1", "date": "2026-11-03", "type": "BIKE", "minutesAvailable": 60, "minutesActual": 55, "feeling": "OKAY", "kneePain": 2,
+     "ride": {"category": "SWEET_SPOT", "avgWatts": 190, "normalizedWatts": 205, "tss": 62, "tssEstimated": true}}
+  ],
+  "profile": {
+    "restWeekdays": ["MONDAY", "THURSDAY"],
+    "settings": {"ftpWatts": 250, "racePlan": {"raceDate": "2027-02-27", "sessionsPerWeek": 4, "maxWeeklyMinutes": 240}},
+    "planAdjustments": {"skips": [{"date": "2026-11-04", "kind": "EASY", "reason": "UNWELL", "recordedOn": "2026-11-04"}]}
+  },
+  "trash": [],
+  "schemaVersion": 3
+}"""
+
+    @Test fun aSchema3FileLoadsByteForByteMigratesToFourAndLosesNothing() {
+        main.writeText(schema3File)
+        val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
+        val d = s.load()
+        assertEquals(4, d.schemaVersion)
+        assertNull(s.lastLoadNote)
+        assertFalse(s.blocked)
+        assertEquals(listOf("g1", "b1"), d.records.map { it.id })
+        assertEquals(BikeCategory.SWEET_SPOT, d.records.last().ride?.category)
+        assertEquals(setOf(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.THURSDAY), d.profile.restWeekdays)
+        assertEquals(4, d.profile.settings.racePlan.sessionsPerWeek)
+        assertEquals(240, d.profile.settings.racePlan.maxWeeklyMinutes)
+        assertEquals(1, d.profile.planAdjustments.skips.size)
+        assertEquals(emptyList(), d.profile.checkIns)
+        assertEquals(emptyList(), d.profile.planAdjustments.holdWeeks)
+        assertEquals(emptyList(), d.profile.planAdjustments.easyWeeks)
+        val pre = File(dir, "backups").listFiles()!!.single { it.name.endsWith("-pre-v3.json") }
+        assertEquals(schema3File, pre.readText())
+        assertTrue(s.save(d))
+        assertTrue(main.readText().contains("\"schemaVersion\": 4"))
+        val back = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.load()
+        assertEquals(d.records, back.records)
+        assertEquals(d.profile, back.profile)
+    }
+
+    @Test fun aSchema4FileWithCheckInsRoundTripsAndASchema3AppRefusesIt() {
+        val ci = WeeklyCheckIn.Record(
+            "c1", LocalDate.of(2026, 12, 5), LocalDate.of(2026, 12, 7),
+            WeeklyCheckIn.Answers(fatigue = 4, sleep = 2, note = "busy week"),
+            listOf(WeeklyCheckIn.Change.repeatWeek(LocalDate.of(2026, 12, 7), listOf(Reason(EvidenceTag.DESIGN, "Quiet week.")))),
+        )
+        val d = AppData(listOf(rec("a")), Profile(checkIns = listOf(ci)))
+        val s = Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }
+        assertTrue(s.save(d))
+        assertEquals(listOf(ci), Store(dir, Store.MIGRATIONS, Store.CURRENT_SCHEMA) { t }.load().profile.checkIns)
+        val before = main.readText()
+        val old = Store(dir, listOf(Migration(1) { it }, Migration(2) { it }), 3) { t } // what the previous release knows
+        old.load()
+        assertTrue(old.blocked)
+        assertFalse(old.save(data("x")))
+        assertEquals(before, main.readText())
     }
 
     @Test fun aSchema2AppRefusesAFileWithABikeRecordInsteadOfDroppingIt() {

@@ -217,7 +217,7 @@ object RacePlanner {
         val status = RunStageLogic.assess(records, today)
         val bl = baseline(records, start, today)
         val baseline = bl.minutes
-        val vol = volumes(records, today, start, count, bl, cfg.maxWeeklyMinutes)
+        val vol = volumes(records, today, start, count, bl, cfg.maxWeeklyMinutes, profile.planAdjustments.holdWeeks.toSet())
         val currentIdx = weekIndexOf(cfg.raceDate, today)
         val rough = recentRough(records, today)
         // Moves onto a rest day set a one-off training-day override for the rest of the app; the layout must not see
@@ -244,6 +244,18 @@ object RacePlanner {
                 if (keyDropped.isNotEmpty()) {
                     sessions = sessions - keyDropped.toSet()
                     adjustment = (adjustment?.plus(" ") ?: "") + "You logged feeling ${rough.name.lowercase()} recently, so the hard session is skipped this week. Easy movement only, and rest if you need it."
+                }
+            }
+            val easy = adj.easyWeeks.firstOrNull { it.weekStart == ws }
+            if (easy != null && ctx.phase != RacePhase.TAPER && ctx.phase != RacePhase.RACE) {
+                // Weekly check-in: the hard session(s) become easy ones of the same length (never in the taper or race week).
+                val swapped = sessions.filter { (it.kind == SessionKind.KEY || it.kind == SessionKind.SIM) && !it.isRaceDay }
+                if (swapped.isNotEmpty()) {
+                    sessions = sessions.map { s0 ->
+                        if (s0 in swapped) sessionFor(ctx, Draft(s0.date, SessionKind.EASY, s0.minutes, 0), allowRun = !easy.noRun) else s0
+                    }
+                    adjustment = (adjustment?.plus(" ") ?: "") + "At your weekly check-in the hard session was swapped for an easy one this week" +
+                        (if (easy.noRun) ", with no running" else "") + ". The plan carries on after it."
                 }
             }
             val applied = PlanAdjust.apply(sessions, ws, ws.plusDays(6), adj, layoutProfile, ctx.phase == RacePhase.RACE)
@@ -489,7 +501,7 @@ object RacePlanner {
      * Weekly minutes for weeks 1-14 (index 0 unused). Normal weeks climb geometrically (at most 10% a week) from
      * the baseline to a peak target; see the class comment for the adaptive rules.
      */
-    private fun volumes(records: List<SessionRecord>, today: LocalDate, start: LocalDate, count: Int, bl: Baseline, cap: Int?): Volumes {
+    private fun volumes(records: List<SessionRecord>, today: LocalDate, start: LocalDate, count: Int, bl: Baseline, cap: Int?, holds: Set<LocalDate> = emptySet()): Volumes {
         val baseline = bl.minutes
         val real = bl.fromHistory
         // A real (usually lower) history may start from the ramp minimums; the default start keeps the normal ones.
@@ -536,6 +548,11 @@ object RacePlanner {
                         notes[i] = "Last week was a lighter one ($done of ${vols[prevIdx]} planned minutes), which is completely normal. This week repeats those targets instead of adding more."
                     }
                 }
+            }
+            if (i > 1 && ws in holds && v > vPrev) {
+                // "Repeat this week" from the weekly check-in: no growth over the week before.
+                v = vPrev
+                notes[i] = notes[i] ?: "At your weekly check-in you chose to repeat the last week's targets, so this week does not add more."
             }
             var t = round5(v)
             if (lastNormalT > 0) t = min(t, floor5(lastNormalT * MAX_WEEKLY_INCREASE))
