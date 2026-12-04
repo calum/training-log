@@ -51,6 +51,13 @@ object Coach {
         else "${next.title}, ${next.minutes} min, ${next.date.format(shortDate)}."
     }
 
+    /**
+     * "I have some time": the session to suggest for [slot] (null = free choice) given minutes, feeling and knee score.
+     * Null when the slot is SIM or REST. The only caller of [SessionAdvisor] (`CoachRulesTest`).
+     */
+    fun advise(slot: PlannedSession?, minutes: Int, feeling: Feeling, kneePain: Int, settings: UserSettings, ftp: Int?): Advice? =
+        SessionAdvisor.advise(slot, minutes, feeling, kneePain, settings, ftp)
+
     /** How many of this week's planned sessions are done, and how many were planned (skipped and rest days excluded). */
     data class WeekProgress(val done: Int, val total: Int)
 
