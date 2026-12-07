@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -202,6 +205,9 @@ internal object PlanDay {
 // ------------------------------------------------------------------------------------------------ I have some time
 
 private val TIME_CHIPS = listOf(15, 20, 30, 45, 60, 90)
+
+/** Longest time the typed-minutes box accepts (6 hours); shorter than 5 is treated as no time given. */
+private const val MAX_TYPED_MINUTES = 360
 private val FEELINGS = listOf(Feeling.GOOD to "Good", Feeling.OKAY to "Okay", Feeling.ROUGH to "Rough", Feeling.ILL to "Unwell")
 
 private enum class TodayPanel { NONE, TIME, SKIP }
@@ -223,6 +229,7 @@ internal fun TodayActions(
     var knee by remember { mutableStateOf(0) }
     var panel by remember { mutableStateOf(TodayPanel.NONE) }
     var minutes by remember { mutableStateOf<Int?>(null) }
+    var typedMinutes by remember { mutableStateOf("") }
     var feeling by remember { mutableStateOf(Feeling.OKAY) }
     var banner by remember { mutableStateOf<Pair<String, PlannedSession>?>(null) }
     val todays = RacePlanFormat.todaysOpenSession(plan, records, today)
@@ -250,9 +257,20 @@ internal fun TodayActions(
                 Text("HOW MUCH TIME DO YOU HAVE?", style = AppType.eyebrow, color = AppColors.textMuted)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TIME_CHIPS.forEach { m ->
-                        DayPickChip("$m", "min", minutes == m, true, { minutes = m }, Modifier.weight(1f).testTag("minutes-$m"))
+                        DayPickChip("$m", "min", minutes == m, true, { minutes = m; typedMinutes = "" }, Modifier.weight(1f).testTag("minutes-$m"))
                     }
                 }
+                // Any other length, such as a long ride day: type the minutes. Tapping a chip clears the box.
+                OutlinedTextField(
+                    typedMinutes,
+                    { v ->
+                        typedMinutes = v.filter(Char::isDigit).take(3)
+                        minutes = typedMinutes.toIntOrNull()?.takeIf { it >= 5 }?.coerceAtMost(MAX_TYPED_MINUTES)
+                    },
+                    label = { Text("Or type minutes (for example 150)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("minutes-custom"),
+                )
                 Text("HOW DO YOU FEEL?", style = AppType.eyebrow, color = AppColors.textMuted)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     FEELINGS.forEach { (f, label) ->

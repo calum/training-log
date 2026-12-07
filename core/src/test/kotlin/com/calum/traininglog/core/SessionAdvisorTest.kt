@@ -127,4 +127,28 @@ class SessionAdvisorTest {
         assertEquals(advise(s, 40, Feeling.OKAY, 0), Coach.advise(s, 40, Feeling.OKAY, 0, settings, 250))
         assertNull(Coach.advise(slot(SessionKind.SIM), 40, Feeling.OKAY, 0, settings, 250))
     }
+
+    @Test fun longDaysGiveFullEasyRidesButHardSessionsStayShort() {
+        val long = listOf(120, 150, 180)
+        for (m in long) {
+            // Easy riding fills the time given, up to three hours.
+            for (kind in listOf(SessionKind.LONG_EASY, SessionKind.EASY)) {
+                val a = assertNotNull(advise(slot(kind), m, Feeling.OKAY, 0))
+                assertEquals(BikeCategory.ENDURANCE, a.primary.category, "$kind $m")
+                assertEquals(m, a.primary.minutes, "$kind $m")
+            }
+            // A hard session is never stretched: warm-up, a few blocks and a cool-down, about 90 minutes at most.
+            for (s in listOf(null, slot(SessionKind.KEY, 6..7), slot(SessionKind.KEY, 7..8), slot(SessionKind.KEY, 8..9))) {
+                val a = assertNotNull(advise(s, m, Feeling.GOOD, 0), "${s?.rpeTarget} $m")
+                assertTrue(a.primary.category!!.isHard, "stays hard: ${s?.rpeTarget} $m")
+                assertEquals(BikePrescriber.longest(a.primary.category!!), a.primary.minutes, "capped at the type's longest: ${s?.rpeTarget} $m")
+                val segs = a.primary.bike!!.segments
+                assertTrue(segs.last().minutes <= 19, "no endless cool-down: ${s?.rpeTarget} $m (${segs.last().minutes})")
+                assertTrue(a.reasons.any { it.text.contains("is kept to about ${a.primary.minutes} minutes") }, "says why: ${s?.rpeTarget} $m")
+                assertTrue(a.alternative!!.minutes <= a.primary.minutes, "alternative not longer: ${s?.rpeTarget} $m")
+            }
+            // Rough or sore knee: easy only, and still not capped at an hour and a half.
+            assertEquals(m, assertNotNull(advise(null, m, Feeling.ROUGH, 0)).primary.minutes)
+        }
+    }
 }

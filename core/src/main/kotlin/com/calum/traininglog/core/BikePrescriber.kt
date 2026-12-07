@@ -46,6 +46,20 @@ object BikePrescriber {
     )
     private const val VO2_MIN_REPS = 4
 
+    /** Extra cool-down allowed beyond the usual 5 minutes before a hard session is simply too long. DESIGN. */
+    private const val LONG_COOL_DOWN_SLACK = 10
+
+    /**
+     * The longest sensible session of a hard [category]: warm-up, the most work blocks it uses, the rests between and a
+     * cool-down with a little slack, rounded up to 5 minutes (sweet spot 95, threshold 70, VO2max 60). Null for easy
+     * categories, which can fill any amount of time. Longer than this, extra time is better as easy riding.
+     */
+    fun longest(category: BikeCategory): Int? {
+        val s = shapes[category] ?: return null
+        val raw = WARM_UP + s.maxReps * s.maxRep + (s.maxReps - 1) * s.rest + COOL_DOWN + LONG_COOL_DOWN_SLACK
+        return (raw + 4) / 5 * 5
+    }
+
     fun fit(category: BikeCategory, minutes: Int, ftp: Int?): BikePrescription? {
         if (minutes < MIN_MINUTES) return null
         val f = ftp?.takeIf { it > 0 }

@@ -20,6 +20,7 @@ Every rule in the app carries a tag: **EVIDENCE** (backed by a guideline or tria
 | Gym when minutes are at least 2 x travel + 30 (50 with 10 minutes each way); otherwise a home single-leg session, chosen automatically | App rule using your own travel time | DESIGN |
 | Knee 5 or more drops squat variants; 7 or more is gentle mobility only | Existing knee rules, `docs/hyrox-plan-evidence.md` | DESIGN |
 | The bike never replaces strength as a strength stimulus; it is the fallback on a rough day, a flared knee or by choice | App rule | DESIGN |
+| Easy and endurance rides fill any time given (typed minutes up to 6 hours); hard sessions keep a longest sensible length (sweet spot 95, threshold 70, VO2max 60 minutes) | Two hours is a rule of thumb, not a physiological limit; impact, not duration, is the main reason running is capped (`docs/aerobic-base-evidence.md`). A hard session is warm-up, blocks and cool-down, so longer is just a longer cool-down | DESIGN |
 | Estimated load: IF = average watts / FTP, TSS = hours x IF^2 x 100, shown as an estimate | Standard training-load formula applied to average (not normalised) power, so it understates variable rides | DESIGN, labelled "estimate" |
 
 ## Weekly check-in

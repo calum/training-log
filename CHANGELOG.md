@@ -2,6 +2,10 @@
 
 What changed in each release, in plain language, newest first. The release workflow copies the matching `## vX.Y.Z` section into the GitHub release, and the app shows it as "What's new" before you tap Update.
 
+## Unreleased
+
+- Longer rides: "I have some time" now has a box to type any number of minutes (for example 150), and easy rides can fill the whole time, up to 3 hours or more. Hard sessions (sweet spot, threshold, VO2max) stay short, with the advice saying why and suggesting easy riding for the rest of the time. Running is unchanged and still follows the knee-gated return. The research behind this is saved in `docs/aerobic-base-evidence.md`.
+
 ## v0.13.0
 
 - Bike coach: ask for advice for the time you have. The coach also asks how you feel and how your knee is, then suggests a bike session by category (recovery, endurance, sweet spot, threshold, VO2max) or strength, sized to the minutes you give, with the reason and a small EVIDENCE / PARTLY / DESIGN label saying how well backed it is. You pick a matching workout in MyWhoosh yourself; the app suggests a search term and never copies workouts.
