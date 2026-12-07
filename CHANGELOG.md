@@ -2,7 +2,7 @@
 
 What changed in each release, in plain language, newest first. The release workflow copies the matching `## vX.Y.Z` section into the GitHub release, and the app shows it as "What's new" before you tap Update.
 
-## Unreleased
+## v0.13.1
 
 - Longer rides: "I have some time" now has a box to type any number of minutes (for example 150), and easy rides can fill the whole time, up to 3 hours or more. Hard sessions (sweet spot, threshold, VO2max) stay short, with the advice saying why and suggesting easy riding for the rest of the time. Running is unchanged and still follows the knee-gated return. The research behind this is saved in `docs/aerobic-base-evidence.md`.
 
