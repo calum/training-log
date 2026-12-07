@@ -67,4 +67,18 @@ class BikePrescriberTest {
         assertEquals(BikeCategory.RECOVERY, BikeCategory.ENDURANCE.stepDown)
         assertNull(BikeCategory.RECOVERY.stepDown)
     }
+
+    @Test fun longestHardSessionHasNoEndlessCoolDownAndEasyRidesHaveNoLimit() {
+        assertEquals(95, BikePrescriber.longest(BikeCategory.SWEET_SPOT))
+        assertEquals(70, BikePrescriber.longest(BikeCategory.THRESHOLD))
+        assertEquals(60, BikePrescriber.longest(BikeCategory.VO2MAX))
+        assertNull(BikePrescriber.longest(BikeCategory.ENDURANCE))
+        assertNull(BikePrescriber.longest(BikeCategory.RECOVERY))
+        for (c in BikeCategory.entries.filter { it.isHard }) {
+            val rx = assertNotNull(BikePrescriber.fit(c, BikePrescriber.longest(c)!!, 250))
+            assertTrue(rx.segments.last().minutes <= 19, "${c.label}: cool-down ${rx.segments.last().minutes}")
+        }
+        // Easy riding fills any time up to six hours.
+        for (m in listOf(120, 180, 240, 360)) assertEquals(m, BikePrescriber.fit(BikeCategory.ENDURANCE, m, null)!!.segments.sumOf { it.minutes })
+    }
 }

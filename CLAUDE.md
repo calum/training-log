@@ -22,6 +22,10 @@ After race week (Sunday after the race date) `Coach.plan` returns the maintenanc
 
 Known gaps: the Start screen's free-choice picker below the planned session still uses `Recommender` on purpose; Home is one Today card (`TodayCard`: today's session or the next one with Start, plus I have some time / Skip today / Something different), a compact This week card, a level card and six buttons plus More…; `LegacyTodayCard` is only for when no plan is on. The current block's goal (`BlockGoalCard`) is shown on Home and at the top of the Plan screen; a block is only a goal and must never schedule or change a session. Do not bring back a separate NEXT UP card or Start button.
 
+## Evidence notes
+
+Training rules must be evidence-based or labelled a design choice. The saved evidence lives in `docs/`: `hyrox-plan-evidence.md` (race plan, knee, running return), `bike-coach-evidence.md` (bike coach, weekly check-in) and `aerobic-base-evidence.md` (session length, long easy work, the two-hour rule, history of base building). Read the relevant one before changing a session length, the easy/hard balance or a running rule, tag any new rule EVIDENCE, PARTLY or DESIGN, and add new research to the note instead of replacing it.
+
 ## Working here
 
 - Unit tests: `./gradlew :app:testDebugUnitTest` and `:core:test`. The Android Gradle plugin can't be resolved offline in the cloud container, so rely on CI (`.github/workflows/ci.yml`) for the app module.

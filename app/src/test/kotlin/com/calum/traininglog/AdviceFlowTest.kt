@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.calum.traininglog.core.BikeCategory
 import com.calum.traininglog.core.Coach
@@ -170,5 +171,21 @@ class AdviceFlowTest {
         assertEquals(SessionType.BIKE, r.type)
         assertEquals(45, r.minutesActual)
     }
-}
 
+    @Test fun typingMinutesGivesAdviceForThatTimeAndKeepsHardWorkShort() {
+        home(wednesday, SessionKind.KEY)
+        tap("some-time")
+        // Nothing is chosen until a time is typed or tapped.
+        rule.onNodeWithTag("advice-card", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("minutes-custom", useUnmergedTree = true).performScrollTo().performTextInput("150")
+        rule.waitForIdle()
+        text("advice-kind").assertTextContains("Bike", substring = true)
+        // 150 minutes is more than a hard session should be; the card says why and does not stretch it.
+        text("advice-reason-0")
+        assertTrue(
+            (0..6).any { i ->
+                runCatching { rule.onNodeWithTag("advice-reason-$i", useUnmergedTree = true).assertTextContains("is kept to about", substring = true) }.isSuccess
+            },
+        )
+    }
+}

@@ -61,7 +61,14 @@ object SessionAdvisor {
         }
 
         var cat = categoryFor(slot, feeling, easyOnly)
-        val rx = fitStepping(cat, minutes, ftp)
+        // Easy riding can fill any amount of time; hard work is warm-up, a few blocks and a cool-down, so each type has a
+        // longest sensible length (BikePrescriber.longest).
+        val longest = BikePrescriber.longest(cat)
+        val rideMinutes = if (longest != null) minOf(minutes, longest) else minutes
+        val rx = fitStepping(cat, rideMinutes, ftp)
+        if (rx.category == cat && rideMinutes < minutes) {
+            reasons += Reason(EvidenceTag.DESIGN, "A ${cat.label.lowercase()} session is kept to about $rideMinutes minutes. With $minutes minutes, ride easy before or after it if you want more time on the bike.")
+        }
         if (rx.category != cat) {
             reasons += Reason(EvidenceTag.DESIGN, "${cat.label} needs more time than $minutes minutes, so this steps down to ${rx.category.label}.")
             cat = rx.category
@@ -70,7 +77,7 @@ object SessionAdvisor {
         else Reason(EvidenceTag.PARTLY, "Easy riding keeps the roughly 80 percent easy, 20 percent hard balance.")
         reasons += anyActivity()
         val primary = bike(rx)
-        return Advice(primary, bikeAlternative(cat, minutes, ftp), reasons)
+        return Advice(primary, bikeAlternative(cat, rideMinutes, ftp), reasons)
     }
 
     private fun anyActivity() = Reason(EvidenceTag.EVIDENCE, "Any amount of activity counts; there is no minimum bout length (WHO 2020).")
