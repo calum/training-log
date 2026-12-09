@@ -30,3 +30,4 @@ Training rules must be evidence-based or labelled a design choice. The saved evi
 
 - Unit tests: `./gradlew :app:testDebugUnitTest` and `:core:test`. The Android Gradle plugin can't be resolved offline in the cloud container, so rely on CI (`.github/workflows/ci.yml`) for the app module.
 - Add a line to `CHANGELOG.md` for user-visible changes.
+- Before cutting a release, bump `versionName` and `versionCode` in `app/build.gradle.kts` to match the tag. The in-app updater compares the release tag with `versionName`; if they differ it offers the same update forever (the Release workflow now fails on a mismatch).

@@ -73,6 +73,8 @@ data class TreadmillLog(
     val distanceM: Int? = null,
     val climbM: Int? = null,
     val kcal: Int? = null,
+    /** Seconds of actual running in a run or run-walk logged by hand (the rest was walking); null otherwise. */
+    val runSec: Int? = null,
 )
 
 /**
@@ -120,6 +122,10 @@ data class SessionRecord(
 
 /** The `dayLabel` of a home strength session logged from the advice ("Log it"): a GYM record with no exercises. */
 const val HOME_STRENGTH_LABEL = "Home strength"
+
+/** The `dayLabel` of a treadmill-type record that is a run or a run-walk (the knee-gated run stage counts labels starting with "Run"). */
+const val RUN_WALK_LABEL = "Run-walk"
+const val RUN_LABEL = "Run"
 
 /**
  * True for a home strength log (see [HOME_STRENGTH_LABEL]): a GYM record with no exercises. It counts as strength for

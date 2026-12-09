@@ -14,8 +14,8 @@ android {
         applicationId = "com.calum.traininglog"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "0.13.0"
+        versionCode = 28
+        versionName = "0.13.2"
     }
 
     buildTypes {
