@@ -358,6 +358,8 @@ object RacePlanner {
     // ------------------------------------------------------------------------------------------ kick-off lead-in
 
     private fun loggedLabel(r: SessionRecord): String = when {
+        r.dayLabel == RUN_WALK_LABEL -> "run-walk"
+        r.dayLabel == RUN_LABEL -> "run"
         r.treadmill != null -> when (r.treadmill.style) {
             TreadmillStyle.LADDER -> "ladder"
             TreadmillStyle.PYRAMID -> "pyramid"

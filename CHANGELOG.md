@@ -2,6 +2,11 @@
 
 What changed in each release, in plain language, newest first. The release workflow copies the matching `## vX.Y.Z` section into the GitHub release, and the app shows it as "What's new" before you tap Update.
 
+## v0.13.2
+
+- Fixed the update that would not finish: the v0.13.1 release was built with the old version number, so the app still thought it was 0.13.0 and kept offering the update. This release carries the right number, and the release workflow now refuses to build if the version in the app and the release tag disagree. After installing this one the banner goes away.
+- Log a run or run-walk by hand: "Log a session I already did" has new Run-walk and Run options. For a run-walk enter the total time and the minutes spent running; add an optional distance and the knee score after, so the run counts towards your running stage (without a knee score it is saved but does not move the stage).
+
 ## v0.13.1
 
 - Longer rides: "I have some time" now has a box to type any number of minutes (for example 150), and easy rides can fill the whole time, up to 3 hours or more. Hard sessions (sweet spot, threshold, VO2max) stay short, with the advice saying why and suggesting easy riding for the rest of the time. Running is unchanged and still follows the knee-gated return. The research behind this is saved in `docs/aerobic-base-evidence.md`.

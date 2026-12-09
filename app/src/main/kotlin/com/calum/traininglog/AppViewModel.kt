@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import com.calum.traininglog.core.CalfMode
 import com.calum.traininglog.core.Coach
 import com.calum.traininglog.core.isHomeStrength
+import com.calum.traininglog.core.RUN_WALK_LABEL
 import com.calum.traininglog.core.RideLoad
 import com.calum.traininglog.core.RideLog
 import com.calum.traininglog.core.workResults
@@ -69,6 +70,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.util.UUID
+import kotlin.math.roundToInt
 
 sealed interface Screen {
     data object Home : Screen
@@ -1179,13 +1181,20 @@ class AppViewModel @JvmOverloads constructor(
     fun saveManual(
         type: SessionType, daysAgo: Int, minutes: Int, style: TreadmillStyle?, note: String, ride: RideLog? = null,
         feeling: Feeling = Feeling.GOOD, kneePain: Int? = null, dayLabel: String? = null,
+        /** A run or run-walk done by hand: [RUN_WALK_LABEL] or [RUN_LABEL], the minutes actually run and the optional distance. */
+        runLabel: String? = null, runMinutes: Int? = null, distanceKm: Double? = null,
     ) {
         val date = today.minusDays(daysAgo.toLong())
+        val isRun = runLabel != null && type == SessionType.TREADMILL
         val record = SessionRecord(
             id = UUID.randomUUID().toString(), date = date, type = type,
-            minutesAvailable = minutes, minutesActual = minutes, feeling = feeling, kneePain = kneePain, dayLabel = dayLabel,
+            minutesAvailable = minutes, minutesActual = minutes, feeling = feeling, kneePain = kneePain, dayLabel = if (isRun) runLabel else dayLabel,
             treadmill = if (type == SessionType.TREADMILL) {
-                TreadmillLog(style ?: TreadmillStyle.STEADY, minutes * 60, minutes * 60, null)
+                TreadmillLog(
+                    style ?: TreadmillStyle.STEADY, minutes * 60, minutes * 60, null,
+                    distanceM = if (isRun) distanceKm?.takeIf { it > 0 }?.let { (it * 1000).roundToInt() } else null,
+                    runSec = if (isRun && runLabel == RUN_WALK_LABEL) runMinutes?.takeIf { it > 0 }?.let { minOf(it, minutes) * 60 } else null,
+                )
             } else null,
             note = note.ifBlank { null },
             ride = if (type == SessionType.BIKE) ride?.let { RideLoad.withEstimate(it, minutes, _data.value.profile.settings.ftpWatts) } else null,

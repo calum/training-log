@@ -126,7 +126,8 @@ object RunStageLogic {
                 val speed = if (t?.distanceM != null && t.completedSec > 0) t.distanceM * 3.6 / t.completedSec else null
                 when {
                     t == null -> 0
-                    labelled || (speed != null && speed >= RUN_SPEED_KMH) -> t.completedSec
+                    labelled -> t.runSec ?: t.completedSec
+                    speed != null && speed >= RUN_SPEED_KMH -> t.completedSec
                     else -> 0
                 }
             }

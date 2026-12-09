@@ -586,3 +586,25 @@ class RacePlannerTest {
         assertEquals(LocalDate.of(2026, 11, 30), p.weeks.first().start)
     }
 }
+
+class HandLoggedRunTest {
+    private fun rec(label: String?, runSec: Int?, total: Int = 30 * 60) = SessionRecord(
+        id = "r", date = java.time.LocalDate.of(2026, 6, 10), type = SessionType.TREADMILL, minutesAvailable = total / 60, minutesActual = total / 60,
+        feeling = Feeling.GOOD, kneePain = 1, dayLabel = label,
+        treadmill = TreadmillLog(TreadmillStyle.STEADY, total, total, null, runSec = runSec),
+    )
+
+    @Test fun aRunWalkCountsOnlyTheMinutesRun() {
+        val r = rec(RUN_WALK_LABEL, 8 * 60)
+        assertEquals(8 * 60, RunStageLogic.runSeconds(r))
+        assertTrue(RunStageLogic.isRun(r))
+    }
+
+    @Test fun aRunWalkWithoutMinutesFallsBackToTheWholeSession() {
+        assertEquals(30 * 60, RunStageLogic.runSeconds(rec(RUN_WALK_LABEL, null)))
+    }
+
+    @Test fun anUnlabelledWalkIsNotARun() {
+        assertEquals(0, RunStageLogic.runSeconds(rec(null, null)))
+    }
+}

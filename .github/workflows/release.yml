@@ -25,6 +25,15 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL" || true
           df -h / | tail -1
+      - name: Check the app version matches the tag
+        run: |
+          # The in-app updater compares the tag with versionName; a mismatch makes it offer the same update forever.
+          want="${TAG#v}"
+          have=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$want" != "$have" ]; then
+            echo "Tag ${TAG} but app/build.gradle.kts versionName is ${have}. Bump versionName and versionCode first." >&2
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
