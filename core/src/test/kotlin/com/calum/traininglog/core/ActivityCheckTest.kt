@@ -119,19 +119,36 @@ class ActivityCheckTest {
         val held = ActivityCheck.load(busy, today, null, holding = true)
         assertEquals(200, held.ceiling)
         assertTrue(held.holding)
+        // 180 done against a held 200: 20 left, but an easy 30 min spin still fits as recovery.
         val v = check(Activity.BIKE, 60, knee = 3, records = busy + bike(2, 180))
-        assertEquals(20, v.minutes)
+        assertEquals(30, v.minutes)
+        assertEquals(BikeCategory.RECOVERY, v.category)
         assertTrue(v.reasons.any { it.text.contains("no growth") }, v.reasons.toString())
+        // At 5/10 there is no such allowance.
+        assertEquals(CheckStatus.INSTEAD, check(Activity.BIKE, 60, knee = 5, records = busy + bike(2, 200)).status)
+    }
+
+    @Test fun sorerKneeSessionsAllSayWhenToStopAndSquatsLeaveTheWarmUp() {
+        val v = check(Activity.STRENGTH, 30, knee = 4, records = listOf(strength(5, "A")))
+        assertTrue(v.steps.any { it.contains("Check the knee tomorrow morning") }, v.steps.toString())
+        assertTrue(v.steps.none { it.contains("bodyweight squats") }, v.steps.toString())
+        assertTrue(v.gentle)
+        val walk = check(Activity.WALK, 30, knee = 3, records = emptyList())
+        assertTrue(walk.steps.any { it.contains("tomorrow morning") })
+        val ride5 = check(Activity.BIKE, 30, knee = 5, records = emptyList())
+        assertTrue(ActivityCheck.SAFETY_HIGH in ride5.steps, ride5.steps.toString())
+        val hip8 = check(Activity.HIP, 10, knee = 8)
+        assertTrue(ActivityCheck.RED_FLAGS in hip8.steps)
     }
 
     @Test fun everyRunAndSoreKneeSessionSaysWhenToStop() {
         val calm = (32L downTo 16L step 2).map { bike(it, 40).copy(kneePain = 0) }
         val run = check(Activity.RUN, 30, records = calm)
-        assertTrue(ActivityCheck.STOP_RULE in run.steps && ActivityCheck.MORNING_CHECK in run.steps, run.toString())
+        assertTrue(ActivityCheck.RUN_SAFETY in run.steps, run.toString())
         val ride = check(Activity.BIKE, 30, knee = 3, records = emptyList())
-        assertTrue(ActivityCheck.STOP_RULE in ride.steps, ride.toString())
+        assertTrue(ActivityCheck.SAFETY in ride.steps, ride.toString())
         assertTrue(ride.reasons.none { it.text.contains("above 3") })
-        assertTrue(ActivityCheck.STOP_RULE !in check(Activity.BIKE, 30, knee = 0).steps)
+        assertTrue(ActivityCheck.SAFETY !in check(Activity.BIKE, 30, knee = 0).steps)
     }
 
     @Test fun aRunShorterThanTodaysStepIsNotOffered() {
@@ -169,7 +186,7 @@ class ActivityCheckTest {
         assertEquals(CheckStatus.GO, v.status)
         assertTrue(v.steps.none { it.contains("Stick landings") || it.contains("Pogo") })
         assertTrue(v.steps.any { it.contains("Squat left out") }, v.steps.toString())
-        assertTrue(v.headline.startsWith("Go, gently"), v.headline)
+        assertTrue(v.headline.startsWith("Go gently"), v.headline)
         val amber = check(Activity.STRENGTH, 30, knee = 3, records = listOf(strength(5, "A")))
         assertTrue(amber.steps.any { it.contains("sit-to-stand") }, amber.steps.toString())
         assertTrue(amber.steps.none { it.contains("Single-leg squat") })
@@ -189,11 +206,11 @@ class ActivityCheckTest {
     @Test fun hardRidesAreOfferedOnlyWithACalmKneeAndRoomInTheWeek() {
         val easyWeeks = listOf(bike(24, 120), bike(20, 120), bike(13, 120), bike(9, 120))
         val ok = check(Activity.BIKE, 90, records = easyWeeks)
-        assertTrue(ok.steps.any { it.contains("harder") }, ok.steps.toString())
+        assertTrue(ok.hardWhat != null, ok.toString())
         assertEquals(BikeCategory.SWEET_SPOT, ok.hardCategory)
         assertTrue(check(Activity.BIKE, 90, knee = 3, records = easyWeeks).hardCategory == null)
         val twoHard = easyWeeks + bike(5, 60, BikeCategory.SWEET_SPOT) + bike(3, 60, BikeCategory.THRESHOLD)
-        assertTrue(check(Activity.BIKE, 90, records = twoHard).steps.none { it.contains("harder") })
+        assertTrue(check(Activity.BIKE, 90, records = twoHard).hardCategory == null)
     }
 
     @Test fun illMeansRestAndAVeryHighKneeMeansNoBike() {

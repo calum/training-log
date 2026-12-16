@@ -51,7 +51,7 @@ import java.util.Locale
  * Coach.check answers go, shorter, or something else. Nothing is scheduled. Test tags: free-choice,
  * free-minutes-<n>, free-minutes-custom, free-feeling-<name>, free-knee-<n>, free-knee-last, free-more, verdict,
  * verdict-headline, verdict-steps-toggle, verdict-step-N, verdict-why, verdict-reason-N, verdict-alt-N, verdict-hip,
- * verdict-log, verdict-log-hard.
+ * verdict-what, verdict-log, verdict-hard, verdict-log-hard.
  */
 
 @Composable
@@ -147,20 +147,24 @@ private fun VerdictCard(
     ) {
         Pill(when (v.status) { CheckStatus.GO -> "GO"; CheckStatus.SHORTER -> "SHORTER"; CheckStatus.INSTEAD -> "NOT TODAY"; CheckStatus.REST -> "REST" }, color = accent)
         Text(v.headline, Modifier.testTag("verdict-headline"), style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary)
-        if (v.status == CheckStatus.GO || v.status == CheckStatus.SHORTER) Text(v.what, style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
-        // A strength routine is long: its exercises sit behind a toggle. Other steps are short and safety lines, so they show.
+        // One plain sentence: what to do, or for a refusal why not and what fits. The evidence sits behind "Why?".
+        Text(v.what, Modifier.testTag("verdict-what"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+        // A strength routine is long: its exercises sit behind a toggle. Other steps are short, so they show.
         var showSteps by remember(v) { mutableStateOf(v.activity != Activity.STRENGTH) }
-        if (v.steps.isNotEmpty() && v.activity == Activity.STRENGTH) {
-            Toggle(if (showSteps) "Hide the routine" else "See the routine", showSteps, Modifier.testTag("verdict-steps-toggle")) { showSteps = !showSteps }
+        var showWhy by remember(v) { mutableStateOf(false) }
+        val stepsToggle = v.steps.isNotEmpty() && v.activity == Activity.STRENGTH
+        val stepList = @Composable {
+            v.steps.forEachIndexed { i, s ->
+                Text(if (s.startsWith("  ")) "    • ${s.trim()}" else "• $s", Modifier.testTag("verdict-step-$i"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+            }
         }
-        if (showSteps) v.steps.forEachIndexed { i, s ->
-            Text(if (s.startsWith("  ")) "    • ${s.trim()}" else "• $s", Modifier.testTag("verdict-step-$i"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+        // Short steps (and safety lines) show straight under what to do; a routine opens below its toggle.
+        if (!stepsToggle && showSteps) stepList()
+        if (stepsToggle || v.reasons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+            if (stepsToggle) Toggle(if (showSteps) "Hide the routine" else "See the routine", showSteps, Modifier.testTag("verdict-steps-toggle")) { showSteps = !showSteps }
+            if (v.reasons.isNotEmpty()) Toggle(if (showWhy) "Hide why" else "Why?", showWhy, Modifier.testTag("verdict-why")) { showWhy = !showWhy }
         }
-        // Why: shown for a refusal (it is the answer), behind a toggle otherwise.
-        var showWhy by remember(v) { mutableStateOf(!go && v.status != CheckStatus.SHORTER) }
-        if (v.reasons.isNotEmpty() && (go || v.status == CheckStatus.SHORTER)) {
-            Toggle(if (showWhy) "Hide why" else "Why?", showWhy, Modifier.testTag("verdict-why")) { showWhy = !showWhy }
-        }
+        if (stepsToggle && showSteps) stepList()
         if (showWhy) v.reasons.forEachIndexed { i, r ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.Top) {
                 Text(tagLabel(r.tag), style = MaterialTheme.typography.labelSmall, color = AppColors.info)
@@ -175,15 +179,17 @@ private fun VerdictCard(
                         .clickable(role = Role.Button) { onPick(o) }.padding(horizontal = Spacing.md, vertical = Spacing.sm).testTag("verdict-alt-$i"),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    Text("${o.title} (${o.minutes} min)", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+                    Text("${o.title}, ${o.minutes} min", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
                     Text("›", style = MaterialTheme.typography.titleLarge, color = AppColors.textMuted)
                 }
             }
         }
         if (v.activity == Activity.HIP && go) BigActionButton("Start the hip routine", onClick = onHipRoutine, modifier = Modifier.testTag("verdict-hip"))
         verdictPrefill(v, feeling, knee)?.let { pre -> BigActionButton("Log it when done", onClick = { onLog(pre) }, modifier = Modifier.testTag("verdict-log")) }
-        if (v.hardCategory != null) verdictPrefill(v, feeling, knee, hard = true)?.let { pre ->
-            SecondaryButton("Log the harder ride", onClick = { onLog(pre) }, modifier = Modifier.fillMaxWidth().testTag("verdict-log-hard"))
+        if (v.hardCategory != null && v.hardWhat != null) verdictPrefill(v, feeling, knee, hard = true)?.let { pre ->
+            Text("OPTIONAL: WANT IT HARDER?", style = AppType.eyebrow, color = AppColors.textMuted)
+            Text(v.hardWhat.orEmpty(), Modifier.testTag("verdict-hard"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+            SecondaryButton("Log the harder ride instead", onClick = { onLog(pre) }, modifier = Modifier.fillMaxWidth().testTag("verdict-log-hard"))
         }
     }
 }

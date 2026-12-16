@@ -3,7 +3,7 @@ package com.calum.traininglog.core
 /**
  * The three home strength routines from Calum's own strength plan ("Your home strength plan: A, B and C", a Claude Docs
  * page made outside this app). A and B alternate; C is the short stand-in that counts as the week's session. The plan's
- * own rules: about 25 minutes, 2 sessions a week, never two to catch up, effort by reps in reserve (RIR), never to failure.
+ * own rules: about 25 minutes, 2 sessions a week, never two to catch up, effort by reps left in the tank, never to failure.
  *
  * The app adds a knee layer the original plan left out on purpose (it was written "not adapted around the ITB history";
  * that changed after the December 2026 flare): impact work only once running is back, and the loaded single-leg squat
@@ -15,9 +15,9 @@ enum class HomeRoutine(val letter: String) { A("A"), B("B"), C("C") }
 enum class KneeMode {
     /** Knee calm: the routine as written, loaded single-leg squat included. */
     NORMAL,
-    /** Knee 3-4/10 or a flare in the last 7 days: bodyweight squat to a high box, in a pain-free range only. */
+    /** Knee 3/10 or a flare in the last 7 days: a two-leg sit-to-stand or a wall sit instead of the single-leg squat. */
     CAREFUL,
-    /** Knee 5-6/10: no squat at all. */
+    /** Knee 4/10 or more (or 3 with a flare in the last 48 h): no squat at all. */
     NO_SQUAT,
 }
 
@@ -57,15 +57,17 @@ object HomeRoutines {
         val squat: (String) -> String? = { loaded ->
             when (knee) {
                 KneeMode.NORMAL -> loaded
-                KneeMode.CAREFUL -> "Two-leg sit-to-stand from a high box or chair, 2 x 8, or a wall sit at a shallow bend (30-45 degrees), 3 x 20 s. Only with no outer-knee pain; leave it out if it hurts."
+                KneeMode.CAREFUL -> "Two-leg sit-to-stand from a high box or chair, 2 x 8, or a wall sit with the knees bent 45-60 degrees, 3 x 20 s. Only with no outer-knee pain; leave it out if it hurts."
                 KneeMode.NO_SQUAT -> null
             }
         }
         val hip = "Hip block, 5 min: side plank 2 x 30 s each side, side-lying hip abduction 2 x 12 each side."
+        // No squats in the warm-up on a sore knee: glute bridges instead.
+        val warmSquat = if (knee == KneeMode.NORMAL) "10 bodyweight squats" else "10 glute bridges"
         val out = mutableListOf<String>()
         when (r) {
             HomeRoutine.A -> {
-                out += "Warm-up, 4 min: 10 bodyweight squats, 10 good mornings, 10 slow calf raises, 20 s dead hang and 5 push-ups."
+                out += "Warm-up, 4 min: $warmSquat, 10 good mornings, 10 slow calf raises, 20 s dead hang and 5 push-ups."
                 if (impact) out += "Pogo rebounds, 2 x 10 quick, stiff-ankle contacts. Rest 45 s."
                 squat("Single-leg squat to a box with the 8 kg kettlebell, $sets x 4-6 per leg, 3 s down, 2-3 reps left in the tank.")?.let { out += it }
                 out += "Pull-ups, $sets x 5-7, 2 s lowering, 2-3 reps left in the tank."
@@ -75,7 +77,7 @@ object HomeRoutines {
                 out += hip
             }
             HomeRoutine.B -> {
-                out += "Warm-up, 4 min: 10 bodyweight squats, 10 good mornings, 10 slow calf raises, 20 s dead hang and 5 push-ups."
+                out += "Warm-up, 4 min: $warmSquat, 10 good mornings, 10 slow calf raises, 20 s dead hang and 5 push-ups."
                 if (impact) out += "Stick landings, 2 x 5 stepping off 15-20 cm, land on both feet and hold 2 s. Rest 45 s."
                 squat("Single-leg squat with a 3 s pause at the bottom, 8 kg kettlebell, $sets x 4-6 per leg, 2-3 reps left in the tank.")?.let { out += it }
                 out += "Chin-ups, $sets x 5-7, 2 s lowering, 2-3 reps left in the tank."
@@ -85,7 +87,7 @@ object HomeRoutines {
                 out += hip
             }
             HomeRoutine.C -> {
-                out += "Mini warm-up, 2 min: 10 bodyweight squats, 5 hip hinges, 5 calf raises."
+                out += "Mini warm-up, 2 min: $warmSquat, 5 hip hinges, 5 calf raises."
                 out += "2 rounds, 60-90 s rest after each:"
                 squat("  Single-leg squat with the kettlebell, 5 per leg, 2 reps left in the tank.")?.let { out += "  " + it.trimStart() }
                 out += "  Pull-ups, 5-6, 2-3 reps left in the tank."

@@ -12,6 +12,7 @@ What changed in each release, in plain language, newest first. The release workf
 - While the knee is sore or has flared in the last week, the weekly load does not grow. When it is used up the app says which day there is room again.
 - A run is only offered when there is time for the whole step, so a short run never counts as a step up.
 - When a harder bike session fits, "Log the harder ride" logs it as one, so the 2-a-week limit counts it.
+- While the load is held, a very easy 30 min spin or flat walk still fits below 5/10. Strength on a sore knee swaps the warm-up squats for glute bridges.
 - "Guided sessions and more" on Home opens the Start screen.
 - The rules and their evidence are in `docs/free-choice-rules.md`.
 
