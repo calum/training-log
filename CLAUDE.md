@@ -20,7 +20,7 @@ The "good week" (Home ring, its number and headline, and when the reminder stops
 
 After race week (Sunday after the race date) `Coach.plan` returns the maintenance plan (`RacePlanner.buildMaintenance`: 2 strength + 2-3 easy aerobic sessions, nothing hard, no countdown, `RacePlan.maintenance == true`) instead of the race plan. Only `Coach` builds plans (`CoachRulesTest`), so a screen can never show the wrong one. Use `Coach.plan(profile, records, today)` for the Plan screen (always built) and `Coach.racePlan(...)` when the plan may be switched off.
 
-Known gaps: the Start screen's free-choice picker below the planned session still uses `Recommender` on purpose; Home is one Today card (`TodayCard`: today's session or the next one with Start, plus I have some time / Skip today / Something different), a compact This week card, a level card and six buttons plus More…; `LegacyTodayCard` is only for when no plan is on. The current block's goal (`BlockGoalCard`) is shown on Home and at the top of the Plan screen; a block is only a goal and must never schedule or change a session. Do not bring back a separate NEXT UP card or Start button.
+Known gaps: the Start screen's free-choice picker below the planned session still uses `Recommender` on purpose; Home is one Today card (`TodayCard`: today's session or the next one with Start, plus I have some time / Skip today / Something different), a compact This week card, a level card and six buttons plus More…; with no plan on, Home shows `FreeChoiceCard` instead (see Free choice), with a "Guided sessions and more" button to the Start screen. The current block's goal (`BlockGoalCard`) is shown on Home and at the top of the Plan screen; a block is only a goal and must never schedule or change a session. Do not bring back a separate NEXT UP card or Start button.
 
 ## Free choice (race plan off)
 
@@ -28,7 +28,7 @@ With `profile.settings.racePlan.enabled == false` the app is in free choice (`Co
 
 ## Evidence notes
 
-Training rules must be evidence-based or labelled a design choice. The saved evidence lives in `docs/`: `hyrox-plan-evidence.md` (race plan, knee, running return), `bike-coach-evidence.md` (bike coach, weekly check-in) `aerobic-base-evidence.md` (session length, long easy work, the two-hour rule, history of base building) and `free-choice-rules.md` (free choice: knee lines, weekly load ceiling, strength spacing, the run ladder). Read the relevant one before changing a session length, the easy/hard balance or a running rule, tag any new rule EVIDENCE, PARTLY or DESIGN, and add new research to the note instead of replacing it.
+Training rules must be evidence-based or labelled a design choice. The saved evidence lives in `docs/`: `hyrox-plan-evidence.md` (race plan, knee, running return), `bike-coach-evidence.md` (bike coach, weekly check-in), `aerobic-base-evidence.md` (session length, long easy work, the two-hour rule, history of base building) and `free-choice-rules.md` (free choice: knee lines, weekly load ceiling, strength spacing, the run ladder). Read the relevant one before changing a session length, the easy/hard balance or a running rule, tag any new rule EVIDENCE, PARTLY or DESIGN, and add new research to the note instead of replacing it.
 
 ## Working here
 

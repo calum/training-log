@@ -123,7 +123,8 @@ fun HomeScreen(vm: AppViewModel) {
                     // No race plan: free choice. You pick, Coach.check says go, shorter or something else.
                     FreeChoiceCard(
                         data.records, profile, today, restToday,
-                        onLog = { vm.openManualLog(it) }, onHipRoutine = { vm.launchKneeCare(hipOnly = true) },
+                        onLog = { vm.openManualLog(it) }, onHipRoutine = { k -> vm.launchKneeCare(hipOnly = true, knee = k) },
+                        onMore = { vm.go(Screen.Start) },
                     )
                 }
             }

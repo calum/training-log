@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,21 +39,25 @@ import com.calum.traininglog.ui.AppShapes
 import com.calum.traininglog.ui.AppType
 import com.calum.traininglog.ui.BigActionButton
 import com.calum.traininglog.ui.Pill
+import com.calum.traininglog.ui.SecondaryButton
 import com.calum.traininglog.ui.SectionCard
 import com.calum.traininglog.ui.Spacing
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /*
  * Free choice (race plan off): pick what you want to do and for how long, say how you feel and how the knee is, and
  * Coach.check answers go, shorter, or something else. Nothing is scheduled. Test tags: free-choice,
- * free-minutes-<n>, free-minutes-custom, free-feeling-<name>, free-knee-<n>, verdict, verdict-headline, verdict-step-N,
- * verdict-reason-N, verdict-alt-N, verdict-log.
+ * free-minutes-<n>, free-minutes-custom, free-feeling-<name>, free-knee-<n>, free-knee-last, free-more, verdict,
+ * verdict-headline, verdict-steps-toggle, verdict-step-N, verdict-why, verdict-reason-N, verdict-alt-N, verdict-hip,
+ * verdict-log, verdict-log-hard.
  */
 
 @Composable
 internal fun FreeChoiceCard(
     records: List<SessionRecord>, profile: Profile, today: LocalDate, restToday: Boolean,
-    onLog: (ManualPrefill) -> Unit, onHipRoutine: () -> Unit,
+    onLog: (ManualPrefill) -> Unit, onHipRoutine: (knee: Int?) -> Unit, onMore: () -> Unit = {},
 ) {
     var activity by remember { mutableStateOf<Activity?>(null) }
     var minutes by remember { mutableStateOf<Int?>(null) }
@@ -82,10 +88,17 @@ internal fun FreeChoiceCard(
             }
         }
         Text("KNEE RIGHT NOW (0 = NO PAIN)", style = AppType.eyebrow, color = AppColors.textMuted)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            (0..10).forEach { k ->
-                DayPickChip("$k", null, knee == k, true, { knee = k }, Modifier.weight(1f).testTag("free-knee-$k"))
+        listOf(0..5, 6..10).forEach { range ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                range.forEach { k ->
+                    DayPickChip("$k", null, knee == k, true, { knee = k }, Modifier.weight(1f).testTag("free-knee-$k"))
+                }
+                if (range.count() < 6) Spacer(Modifier.weight(1f))
             }
+        }
+        val lastKnee = remember(records) { records.filter { it.kneePain != null }.maxWithOrNull(compareBy({ it.date }, { it.id }))?.let { it.kneePain to it.date } }
+        if (knee == null && lastKnee != null) {
+            Muted("Last logged: ${lastKnee.first}/10 on ${lastKnee.second.format(DAY)}.", Modifier.testTag("free-knee-last"))
         }
         val a = activity
         val m = minutes
@@ -96,17 +109,20 @@ internal fun FreeChoiceCard(
             k == null -> Muted("How is the knee right now? It decides what is safe today.")
             else -> {
                 val v = remember(a, m, feeling, k, records, profile, today) { Coach.check(a, m ?: 10, feeling, k, records, profile, today) }
-                VerdictCard(v, onPick = { opt -> activity = opt.activity; minutes = opt.minutes; typed = "" }, onLog = onLog, onHipRoutine = onHipRoutine, feeling = feeling, knee = k)
+                VerdictCard(v, onPick = { opt -> activity = opt.activity; minutes = opt.minutes; typed = "" }, onLog = onLog, onHipRoutine = { onHipRoutine(k) }, feeling = feeling, knee = k)
             }
         }
+        SecondaryButton("Guided sessions and more", onClick = onMore, modifier = Modifier.fillMaxWidth().testTag("free-more"))
     }
 }
 
+private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
+
 /** What "Log it when done" pre-fills for a verdict; null when there is nothing to log (instead / rest, the hip routine). */
-internal fun verdictPrefill(v: Verdict, feeling: Feeling, knee: Int): ManualPrefill? {
+internal fun verdictPrefill(v: Verdict, feeling: Feeling, knee: Int, hard: Boolean = false): ManualPrefill? {
     if (v.status == CheckStatus.INSTEAD || v.status == CheckStatus.REST) return null
     return when (v.activity) {
-        Activity.BIKE -> ManualPrefill(SessionType.BIKE, v.minutes, v.category)
+        Activity.BIKE -> ManualPrefill(SessionType.BIKE, v.minutes, if (hard) v.hardCategory ?: v.category else v.category)
         Activity.STRENGTH -> ManualPrefill(SessionType.GYM, v.minutes, feeling = feeling, kneePain = knee, dayLabel = HOME_STRENGTH_LABEL, routine = v.routine?.letter)
         Activity.RUN -> ManualPrefill(SessionType.TREADMILL, v.minutes, runLabel = v.runLabel, runMinutes = v.runMinutes)
         Activity.WALK -> ManualPrefill(SessionType.HIKE, v.minutes)
@@ -132,10 +148,20 @@ private fun VerdictCard(
         Pill(when (v.status) { CheckStatus.GO -> "GO"; CheckStatus.SHORTER -> "SHORTER"; CheckStatus.INSTEAD -> "NOT TODAY"; CheckStatus.REST -> "REST" }, color = accent)
         Text(v.headline, Modifier.testTag("verdict-headline"), style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary)
         if (v.status == CheckStatus.GO || v.status == CheckStatus.SHORTER) Text(v.what, style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
-        v.steps.forEachIndexed { i, s ->
+        // A strength routine is long: its exercises sit behind a toggle. Other steps are short and safety lines, so they show.
+        var showSteps by remember(v) { mutableStateOf(v.activity != Activity.STRENGTH) }
+        if (v.steps.isNotEmpty() && v.activity == Activity.STRENGTH) {
+            Toggle(if (showSteps) "Hide the routine" else "See the routine", showSteps, Modifier.testTag("verdict-steps-toggle")) { showSteps = !showSteps }
+        }
+        if (showSteps) v.steps.forEachIndexed { i, s ->
             Text(if (s.startsWith("  ")) "    • ${s.trim()}" else "• $s", Modifier.testTag("verdict-step-$i"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
         }
-        v.reasons.forEachIndexed { i, r ->
+        // Why: shown for a refusal (it is the answer), behind a toggle otherwise.
+        var showWhy by remember(v) { mutableStateOf(!go && v.status != CheckStatus.SHORTER) }
+        if (v.reasons.isNotEmpty() && (go || v.status == CheckStatus.SHORTER)) {
+            Toggle(if (showWhy) "Hide why" else "Why?", showWhy, Modifier.testTag("verdict-why")) { showWhy = !showWhy }
+        }
+        if (showWhy) v.reasons.forEachIndexed { i, r ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.Top) {
                 Text(tagLabel(r.tag), style = MaterialTheme.typography.labelSmall, color = AppColors.info)
                 Text(r.text, Modifier.weight(1f).testTag("verdict-reason-$i"), style = MaterialTheme.typography.bodySmall, color = AppColors.textMuted)
@@ -144,15 +170,27 @@ private fun VerdictCard(
         if (v.alternatives.isNotEmpty()) {
             Text(if (go) "OR" else "INSTEAD, THESE FIT TODAY", style = AppType.eyebrow, color = AppColors.textMuted)
             v.alternatives.forEachIndexed { i, o ->
-                Text(
-                    "${o.title} (${o.minutes} min)",
-                    Modifier.fillMaxWidth().clip(AppShapes.small).background(AppColors.surfaceHigh)
-                        .clickable(role = Role.Button) { onPick(o) }.padding(Spacing.sm).testTag("verdict-alt-$i"),
-                    style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary,
-                )
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(AppShapes.small).background(AppColors.surfaceHigh)
+                        .clickable(role = Role.Button) { onPick(o) }.padding(horizontal = Spacing.md, vertical = Spacing.sm).testTag("verdict-alt-$i"),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Text("${o.title} (${o.minutes} min)", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+                    Text("›", style = MaterialTheme.typography.titleLarge, color = AppColors.textMuted)
+                }
             }
         }
         if (v.activity == Activity.HIP && go) BigActionButton("Start the hip routine", onClick = onHipRoutine, modifier = Modifier.testTag("verdict-hip"))
         verdictPrefill(v, feeling, knee)?.let { pre -> BigActionButton("Log it when done", onClick = { onLog(pre) }, modifier = Modifier.testTag("verdict-log")) }
+        if (v.hardCategory != null) verdictPrefill(v, feeling, knee, hard = true)?.let { pre ->
+            SecondaryButton("Log the harder ride", onClick = { onLog(pre) }, modifier = Modifier.fillMaxWidth().testTag("verdict-log-hard"))
+        }
+    }
+}
+
+@Composable
+private fun Toggle(label: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Text((if (open) "▾ " else "▸ ") + label, style = MaterialTheme.typography.labelLarge, color = AppColors.primary)
     }
 }

@@ -868,10 +868,10 @@ class AppViewModel @JvmOverloads constructor(
     }
 
     /** Opens the knee care setup: the full routine, or [calfOnly] for just the calf raises. A running session is resumed. */
-    fun launchKneeCare(calfOnly: Boolean = false, hipOnly: Boolean = false) {
+    fun launchKneeCare(calfOnly: Boolean = false, hipOnly: Boolean = false, knee: Int? = null) {
         if (kneeCare.ui.value.phase.let { it == KneeCarePhase.RUNNING || it == KneeCarePhase.GET_READY }) { go(Screen.KneeCare); return }
         val mode = KneeCare.lastMode(_data.value.records)
-        val knee = _inputs.value.knee ?: lastKneeScore()
+        @Suppress("NAME_SHADOWING") val knee = knee ?: _inputs.value.knee ?: lastKneeScore()
         val minutes = if (hipOnly) KneeCareRoutine.HIP_ONLY_MINUTES else KneeCareRoutine.DEFAULT_MINUTES
         val u = KneeCareUi(minutes = minutes, calfOnly = calfOnly && !hipOnly, mode = mode, knee = knee, hipOnly = hipOnly)
         kneeCare.prepare(u.minutes, mode, knee, u.calfOnly, buildKneeCare(u), hipOnly)

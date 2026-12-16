@@ -44,7 +44,7 @@ class ActivityCheckTest {
     @Test fun afterTheFlareRunningIsBackToWalkingOnlyWithAnEarliestDate() {
         val v = check(Activity.RUN, 30, knee = 0)
         assertEquals(CheckStatus.INSTEAD, v.status)
-        assertTrue(v.headline.contains("walking only"), v.headline)
+        assertTrue(v.headline.contains("Walking for now"), v.headline)
         assertTrue(v.reasons.single().text.contains("Earliest"), v.reasons.single().text)
     }
 
@@ -91,22 +91,62 @@ class ActivityCheckTest {
     }
 
     @Test fun theSevenDayCeilingCapsABigWeek() {
-        // 390 min over the three weeks before, 150 in the last 7 days: 540 / 4 = 135 a week, ceiling 175, 25 left.
+        // 390 min over the three weeks before (days 8-28): 130 a week, ceiling 1.3 x 130 = 170, 150 done, 20 left.
         // Strength does not count towards it.
         val base = listOf(27L, 25L, 20L, 18L, 13L, 11L).map { bike(it, 65) }
         val recent = listOf(bike(5, 75), bike(2, 75), strength(3, "A"))
         val load = ActivityCheck.load(base + recent, today, null)
         assertEquals(150, load.last7)
-        assertEquals(135, load.base)
-        assertEquals(175, load.ceiling)
+        assertEquals(130, load.base)
+        assertEquals(170, load.ceiling)
         val v = check(Activity.BIKE, 60, records = base + recent)
-        assertEquals(25, v.minutes)
+        assertEquals(20, v.minutes)
         assertEquals(CheckStatus.GO, check(Activity.STRENGTH, 30, records = base + recent.dropLast(1)).status)
         assertTrue(v.reasons.any { it.text.contains("last 7 days") })
     }
 
-    @Test fun theCeilingNeverDropsBelowTheFloor() {
-        assertEquals(ActivityCheck.WEEK_FLOOR, ActivityCheck.load(emptyList(), today, null).ceiling)
+    @Test fun theFloorIsNeverMoreThanThirtyOverTheAverageWeek() {
+        assertEquals(ActivityCheck.FLOOR_MIN, ActivityCheck.load(emptyList(), today, null).ceiling)
+        // 70 a week before: floor 100 (70 + 30), more than 1.3 x 70.
+        val quiet = listOf(25L, 18L, 11L).map { bike(it, 70) }
+        assertEquals(100, ActivityCheck.load(quiet, today, null).ceiling)
+        val busy = listOf(25L, 18L, 11L).map { bike(it, 200) }
+        assertEquals(260, ActivityCheck.load(busy, today, null).ceiling)
+    }
+
+    @Test fun aSoreKneeHoldsTheWeekAtTheAverageWithNoGrowth() {
+        val busy = listOf(25L, 18L, 11L).map { bike(it, 200) }
+        val held = ActivityCheck.load(busy, today, null, holding = true)
+        assertEquals(200, held.ceiling)
+        assertTrue(held.holding)
+        val v = check(Activity.BIKE, 60, knee = 3, records = busy + bike(2, 180))
+        assertEquals(20, v.minutes)
+        assertTrue(v.reasons.any { it.text.contains("no growth") }, v.reasons.toString())
+    }
+
+    @Test fun everyRunAndSoreKneeSessionSaysWhenToStop() {
+        val calm = (32L downTo 16L step 2).map { bike(it, 40).copy(kneePain = 0) }
+        val run = check(Activity.RUN, 30, records = calm)
+        assertTrue(ActivityCheck.STOP_RULE in run.steps && ActivityCheck.MORNING_CHECK in run.steps, run.toString())
+        val ride = check(Activity.BIKE, 30, knee = 3, records = emptyList())
+        assertTrue(ActivityCheck.STOP_RULE in ride.steps, ride.toString())
+        assertTrue(ride.reasons.none { it.text.contains("above 3") })
+        assertTrue(ActivityCheck.STOP_RULE !in check(Activity.BIKE, 30, knee = 0).steps)
+    }
+
+    @Test fun aRunShorterThanTodaysStepIsNotOffered() {
+        // A shortened run would still count as a step up, so the ladder could be climbed on less volume.
+        val calm = (32L downTo 16L step 2).map { bike(it, 40).copy(kneePain = 0) }
+        val v = check(Activity.RUN, 20, records = calm)
+        assertEquals(CheckStatus.INSTEAD, v.status)
+        assertTrue(v.headline.contains("29 min"), v.headline)
+        assertEquals(Activity.WALK, v.alternatives.first().activity)
+    }
+
+    @Test fun noRunOnARoughDay() {
+        val calm = (32L downTo 16L step 2).map { bike(it, 40).copy(kneePain = 0) }
+        assertEquals(CheckStatus.INSTEAD, check(Activity.RUN, 30, feeling = Feeling.ROUGH, records = calm).status)
+        assertEquals(30, check(Activity.WALK, 60, feeling = Feeling.ROUGH, records = calm).minutes)
     }
 
     @Test fun strengthAlternatesAAndBAndUsesCWhenShort() {
@@ -128,7 +168,11 @@ class ActivityCheckTest {
         val v = check(Activity.STRENGTH, 30, knee = 4, records = listOf(strength(5, "A")))
         assertEquals(CheckStatus.GO, v.status)
         assertTrue(v.steps.none { it.contains("Stick landings") || it.contains("Pogo") })
-        assertTrue(v.steps.any { it.contains("bodyweight only") })
+        assertTrue(v.steps.any { it.contains("Squat left out") }, v.steps.toString())
+        assertTrue(v.headline.startsWith("Go, gently"), v.headline)
+        val amber = check(Activity.STRENGTH, 30, knee = 3, records = listOf(strength(5, "A")))
+        assertTrue(amber.steps.any { it.contains("sit-to-stand") }, amber.steps.toString())
+        assertTrue(amber.steps.none { it.contains("Single-leg squat") })
         val red = check(Activity.STRENGTH, 30, knee = 5, records = listOf(strength(5, "A")))
         assertTrue(red.steps.none { it.contains("squat", ignoreCase = true) && it.contains("kettlebell") })
         assertTrue(red.steps.any { it.contains("Squat left out") })
@@ -143,11 +187,13 @@ class ActivityCheckTest {
     }
 
     @Test fun hardRidesAreOfferedOnlyWithACalmKneeAndRoomInTheWeek() {
-        val easyWeeks = listOf(bike(20, 90), bike(13, 90), bike(6, 60))
-        assertTrue(check(Activity.BIKE, 90, records = easyWeeks).steps.any { it.contains("hard session") })
-        assertTrue(check(Activity.BIKE, 90, knee = 3, records = easyWeeks).steps.none { it.contains("hard session") })
+        val easyWeeks = listOf(bike(24, 120), bike(20, 120), bike(13, 120), bike(9, 120))
+        val ok = check(Activity.BIKE, 90, records = easyWeeks)
+        assertTrue(ok.steps.any { it.contains("harder") }, ok.steps.toString())
+        assertEquals(BikeCategory.SWEET_SPOT, ok.hardCategory)
+        assertTrue(check(Activity.BIKE, 90, knee = 3, records = easyWeeks).hardCategory == null)
         val twoHard = easyWeeks + bike(5, 60, BikeCategory.SWEET_SPOT) + bike(3, 60, BikeCategory.THRESHOLD)
-        assertTrue(check(Activity.BIKE, 90, records = twoHard).steps.none { it.contains("hard session") })
+        assertTrue(check(Activity.BIKE, 90, records = twoHard).steps.none { it.contains("harder") })
     }
 
     @Test fun illMeansRestAndAVeryHighKneeMeansNoBike() {

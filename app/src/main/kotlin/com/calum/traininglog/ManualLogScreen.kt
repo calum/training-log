@@ -127,7 +127,7 @@ fun ManualLogScreen(vm: AppViewModel) {
                 homeRoutine = home?.routine,
             )
         })
-        Muted("Gym sessions are logged live so each set's weight and effort feed your progression.")
+        Muted("Live guided sessions, with each set tracked, are under Start (Guided sessions and more on Home).")
         SecondaryButton("Back", onClick = { vm.back() }, modifier = Modifier.fillMaxWidth())
     }
 }

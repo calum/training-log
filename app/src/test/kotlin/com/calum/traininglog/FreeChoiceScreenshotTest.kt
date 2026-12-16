@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -69,7 +70,7 @@ class FreeChoiceScreenshotTest {
 
     @Before fun setUp() { TreadmillEngine.stop() }
 
-    private fun shot(name: String, records: List<SessionRecord>, activity: String?, minutes: Int?, knee: Int?, feeling: String? = null) {
+    private fun shot(name: String, records: List<SessionRecord>, activity: String?, minutes: Int?, knee: Int?, feeling: String? = null, open: Boolean = true) {
         rule.setContent {
             TrainingTheme {
                 Surface(Modifier.fillMaxSize(), color = AppColors.background) {
@@ -84,6 +85,10 @@ class FreeChoiceScreenshotTest {
         feeling?.let { rule.onNodeWithTag("free-feeling-$it").performClick() }
         knee?.let { rule.onNodeWithTag("free-knee-$it").performClick() }
         rule.waitForIdle()
+        if (open) listOf("verdict-steps-toggle", "verdict-why").forEach { tag ->
+            if (rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()) rule.onNodeWithTag(tag).performClick()
+        }
+        rule.waitForIdle()
         rule.onRoot().captureRoboImage(File(outDir(), "free-$name.png").path)
     }
 
@@ -92,6 +97,7 @@ class FreeChoiceScreenshotTest {
     @Test fun bikeGo() = shot("bike-90-calm", calm, "Bike", 90, 0)
     @Test fun strengthSoreKnee() = shot("strength-30-knee-4", december, "Strength", 30, 4)
     @Test fun strengthCalm() = shot("strength-30-calm", calm, "Strength", 30, 0)
+    @Test fun strengthClosed() = shot("strength-30-closed", calm, "Strength", 30, 0, open = false)
     @Test fun runNotYet() = shot("run-30-not-yet", december, "Run", 30, 0)
     @Test fun runWalkGo() = shot("run-30-run-walk", calm, "Run", 30, 0)
     @Test fun runSoreKnee() = shot("run-30-knee-4", december, "Run", 30, 4)

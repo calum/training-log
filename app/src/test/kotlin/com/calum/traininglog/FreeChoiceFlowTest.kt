@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,11 +50,11 @@ class FreeChoiceFlowTest {
     @Before fun setUp() { TreadmillEngine.stop() }
     @After fun tearDown() { TreadmillEngine.stop() }
 
-    private fun pick(activity: String, minutes: Int?, knee: Int, logged: (ManualPrefill) -> Unit = {}) {
+    private fun pick(activity: String, minutes: Int?, knee: Int, hip: (Int?) -> Unit = {}, logged: (ManualPrefill) -> Unit = {}) {
         rule.setContent {
             // On Home the card sits in a scrolling list; give it one here too.
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                FreeChoiceCard(emptyList(), profile, today, restToday = false, onLog = logged, onHipRoutine = {})
+                FreeChoiceCard(emptyList(), profile, today, restToday = false, onLog = logged, onHipRoutine = hip)
             }
         }
         rule.onNodeWithText(activity).performClick()
@@ -71,6 +72,20 @@ class FreeChoiceFlowTest {
         assertEquals(SessionType.BIKE, p.type)
         assertEquals(45, p.minutes)
         assertEquals(BikeCategory.RECOVERY, p.category)
+    }
+
+    @Test fun theHipRoutineGetsTheKneeScoreFromTheCard() {
+        var got: Int? = null
+        pick("Hip routine", null, knee = 4, hip = { got = it })
+        rule.onNodeWithTag("verdict-hip").performScrollTo().performClick()
+        assertEquals(4, got)
+    }
+
+    @Test fun theWhyIsBehindAToggle() {
+        pick("Bike", 30, knee = 0)
+        assertEquals(0, rule.onAllNodesWithTag("verdict-reason-0").fetchSemanticsNodes().size)
+        rule.onNodeWithTag("verdict-why").performScrollTo().performClick()
+        rule.onNodeWithTag("verdict-reason-0").assertExists()
     }
 
     @Test fun strengthGivesRoutineA() {
@@ -95,7 +110,7 @@ class FreeChoiceFlowTest {
 
     @Test fun runningNotYetOffersSomethingThatFits() {
         pick("Run", 30, knee = 0)
-        rule.onNodeWithTag("verdict-headline").assertTextContains("walking only", substring = true)
+        rule.onNodeWithTag("verdict-headline").assertTextContains("Walking for now", substring = true)
         rule.onNodeWithTag("verdict-alt-0").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("verdict-headline").assertTextContains("Go for it", substring = true)
