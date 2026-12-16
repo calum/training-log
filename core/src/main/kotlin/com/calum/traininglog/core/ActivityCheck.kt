@@ -70,15 +70,21 @@ object ActivityCheck {
 
     fun minutesOf(r: SessionRecord): Int = r.treadmill?.let { it.completedSec / 60 } ?: r.minutesActual
 
-    /** Minutes in the last 7 days (today included) and the safe ceiling for them. Knee care does not count. */
+    /**
+     * Aerobic minutes (bike, run, walk; not strength, not knee care) in the last 7 days, today included, and the safe
+     * ceiling for them: 1.3 x the average week of the last 28 days (the 7 days included, so the ceiling rises with steady
+     * training), never under [WEEK_FLOOR], never over the weekly cap setting. Strength has its own limits (48 h, twice a week).
+     */
     data class Load(val last7: Int, val ceiling: Int, val base: Int) {
         val left: Int get() = (ceiling - last7).coerceAtLeast(0)
     }
 
+    private fun countsForLoad(r: SessionRecord) = !r.isKneeCare && r.type != SessionType.GYM && r.type != SessionType.CORE
+
     fun load(records: List<SessionRecord>, today: LocalDate, cap: Int?): Load {
-        val rs = records.withoutKneeCare().filter { it.date <= today }
+        val rs = records.filter { it.date <= today && countsForLoad(it) }
         val last7 = rs.filter { it.date > today.minusDays(7) }.sumOf(::minutesOf)
-        val base = (rs.filter { it.date > today.minusDays(28) && it.date <= today.minusDays(7) }.sumOf(::minutesOf) / 3.0).roundToInt()
+        val base = (rs.filter { it.date > today.minusDays(28) }.sumOf(::minutesOf) / 4.0).roundToInt()
         var ceiling = maxOf(WEEK_FLOOR, (base * WEEK_GROWTH / 5).roundToInt() * 5)
         if (cap != null) ceiling = minOf(ceiling, cap)
         return Load(last7, ceiling, base)
@@ -121,12 +127,12 @@ object ActivityCheck {
 
     private fun loadReason(c: Ctx) = Reason(
         EvidenceTag.PARTLY,
-        "You have done ${c.load.last7} min in the last 7 days. The safe ceiling is ${c.load.ceiling} min: about 30% over your " +
-            "recent average week (${c.load.base} min). Big jumps in weekly load go with more injuries (Nielsen 2014, runners).",
+        "You have done ${c.load.last7} min of riding, running and walking in the last 7 days. The safe ceiling is ${c.load.ceiling} min: " +
+            "about 30% over your average week of the last 4 weeks (${c.load.base} min). Big jumps in weekly load go with more injuries (Nielsen 2014, runners).",
     )
 
     private fun loadUsedUp(c: Ctx, a: Activity) =
-        instead(a, "This week's load is used up. Rest, or the hip routine.", listOf(loadReason(c)))
+        instead(a, "Your 7-day load is used up. Strength or the hip routine still fit.", listOf(loadReason(c)))
 
     private fun headline(asked: Int, given: Int, what: String) =
         if (given < asked) "That's too much right now: $given min at most." else "Go for it: $what, $given min."
@@ -196,12 +202,10 @@ object ActivityCheck {
             ))
         }
         if (c.minutes < HIP_MIN) return instead(Activity.STRENGTH, "Under $HIP_MIN minutes: the hip routine fits instead.", listOf(Reason(EvidenceTag.DESIGN, "Your plan's C session needs about 12 minutes.")))
-        if (c.load.left < HomeRoutines.C_MIN) return loadUsedUp(c, Activity.STRENGTH)
         val reasons = mutableListOf<Reason>()
-        var routine = if (c.minutes < HomeRoutines.SHORT_MIN || c.feeling == Feeling.ROUGH) HomeRoutine.C else HomeRoutines.nextAB(c.records)
-        var full = routine != HomeRoutine.C && c.minutes >= HomeRoutines.FULL_MIN
-        var mins = HomeRoutines.minutes(routine, full)
-        if (mins > c.load.left) { routine = HomeRoutine.C; full = false; mins = HomeRoutines.C_MIN; reasons += loadReason(c) }
+        val routine = if (c.minutes < HomeRoutines.SHORT_MIN || c.feeling == Feeling.ROUGH) HomeRoutine.C else HomeRoutines.nextAB(c.records)
+        val full = routine != HomeRoutine.C && c.minutes >= HomeRoutines.FULL_MIN
+        val mins = HomeRoutines.minutes(routine, full)
         reasons += when {
             routine == HomeRoutine.C && c.feeling == Feeling.ROUGH -> Reason(EvidenceTag.DESIGN, "A rough day: C, the short session. It counts as a session.")
             routine == HomeRoutine.C -> Reason(EvidenceTag.DESIGN, "Under 20 minutes: C, the short session. It counts as a session.")

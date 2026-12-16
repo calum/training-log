@@ -83,7 +83,7 @@ class ActivityCheckTest {
     }
 
     @Test fun rideLengthGrowsThirtyMinutesAtATime() {
-        val rides = listOf(bike(25, 90), bike(20, 90), bike(18, 90), bike(13, 90), bike(11, 90), bike(6, 60))
+        val rides = listOf(27L, 25L, 23L, 20L, 18L, 16L, 13L, 11L, 9L).map { bike(it, 90) } + bike(6, 60)
         assertEquals(CheckStatus.GO, check(Activity.BIKE, 120, records = rides).status)
         val v = check(Activity.BIKE, 180, records = rides)
         assertEquals(CheckStatus.SHORTER, v.status)
@@ -91,14 +91,17 @@ class ActivityCheckTest {
     }
 
     @Test fun theSevenDayCeilingCapsABigWeek() {
-        // About 130 min a week for three weeks (ceiling 170), then 150 min in the last 7 days: only 20 left.
+        // 390 min over the three weeks before, 150 in the last 7 days: 540 / 4 = 135 a week, ceiling 175, 25 left.
+        // Strength does not count towards it.
         val base = listOf(27L, 25L, 20L, 18L, 13L, 11L).map { bike(it, 65) }
-        val recent = listOf(bike(5, 75), bike(2, 75))
+        val recent = listOf(bike(5, 75), bike(2, 75), strength(3, "A"))
         val load = ActivityCheck.load(base + recent, today, null)
         assertEquals(150, load.last7)
-        assertEquals(170, load.ceiling)
+        assertEquals(135, load.base)
+        assertEquals(175, load.ceiling)
         val v = check(Activity.BIKE, 60, records = base + recent)
-        assertEquals(20, v.minutes)
+        assertEquals(25, v.minutes)
+        assertEquals(CheckStatus.GO, check(Activity.STRENGTH, 30, records = base + recent.dropLast(1)).status)
         assertTrue(v.reasons.any { it.text.contains("last 7 days") })
     }
 
