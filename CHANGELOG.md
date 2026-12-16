@@ -2,6 +2,20 @@
 
 What changed in each release, in plain language, newest first. The release workflow copies the matching `## vX.Y.Z` section into the GitHub release, and the app shows it as "What's new" before you tap Update.
 
+## v0.14.0
+
+- Free choice: turn the race plan off (Plan screen) and Home asks what you want to do: bike, strength, run, walk or the hip routine, for how long, how you feel and how the knee is. The app says go for it, go but shorter (with the most it allows), or not today with things that do fit. Nothing is scheduled and nothing is ever "missed".
+- Safety rules stay: knee score lines, a 7-day load ceiling about 30% over your recent weeks, rides growing 30 minutes at a time, at most 2 hard rides a week, strength 48 hours apart and twice a week.
+- Run gives the run-walk step your knee has earned and only moves on to proper runs after 4 clean run-walks. While running is paused it tells you the earliest date it can come back.
+- Strength picks your home routine A, B or C, and leaves out jumps and the loaded squat while the knee is sore. Logging it keeps the letter so A and B take turns.
+- Every run, and anything done with the knee at 3 or more, says when to stop (sorer than at the start, or 5/10) and asks you to check the knee the next morning.
+- While the knee is sore or has flared in the last week, the weekly load does not grow. When it is used up the app says which day there is room again.
+- A run is only offered when there is time for the whole step, so a short run never counts as a step up.
+- When a harder bike session fits, "Log the harder ride" logs it as one, so the 2-a-week limit counts it.
+- While the load is held, a very easy 30 min spin or flat walk still fits below 5/10. Strength on a sore knee swaps the warm-up squats for glute bridges.
+- "Guided sessions and more" on Home opens the Start screen.
+- The rules and their evidence are in `docs/free-choice-rules.md`.
+
 ## v0.13.2
 
 - Fixed the update that would not finish: the v0.13.1 release was built with the old version number, so the app still thought it was 0.13.0 and kept offering the update. This release carries the right number, and the release workflow now refuses to build if the version in the app and the release tag disagree. After installing this one the banner goes away.

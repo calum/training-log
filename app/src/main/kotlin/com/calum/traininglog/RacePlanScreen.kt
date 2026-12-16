@@ -848,8 +848,8 @@ private fun SettingsCard(
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Column(Modifier.weight(1f)) {
-                Text("Pause the plan", style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary)
-                Text("Kept as it is; Home and Start stop suggesting sessions.", style = MaterialTheme.typography.bodySmall, color = AppColors.textMuted)
+                Text("Turn the race plan off", style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary)
+                Text("Free choice instead: Home asks what you want to do and checks it is safe. The plan is kept and can come back.", style = MaterialTheme.typography.bodySmall, color = AppColors.textMuted)
             }
             Switch(
                 checked = !cfg.enabled, onCheckedChange = { paused -> onSettings { it.copy(enabled = !paused) } },

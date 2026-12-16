@@ -52,6 +52,11 @@ class CoachRulesTest {
         assertEquals(setOf("Coach.kt"), callers("SessionAdvisor.advise("))
     }
 
+    @Test fun onlyCoachRunsTheActivityCheck() {
+        // Free choice: Coach.check only. ActivityCheck.kt defines it (its alternatives call check() unqualified); its tests live under src/test.
+        assertEquals(setOf("Coach.kt"), callers("ActivityCheck.check("))
+    }
+
     @Test fun onlyCoachProposesWeeklyCheckInChanges() {
         // Allowlist: Coach.checkInProposal / Coach.checkInSummary only. WeeklyCheckIn.kt defines them and its tests live
         // under src/test. A screen or notification that wants a proposal or the summary asks Coach (D10, D11).

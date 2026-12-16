@@ -868,10 +868,10 @@ class AppViewModel @JvmOverloads constructor(
     }
 
     /** Opens the knee care setup: the full routine, or [calfOnly] for just the calf raises. A running session is resumed. */
-    fun launchKneeCare(calfOnly: Boolean = false, hipOnly: Boolean = false) {
+    fun launchKneeCare(calfOnly: Boolean = false, hipOnly: Boolean = false, knee: Int? = null) {
         if (kneeCare.ui.value.phase.let { it == KneeCarePhase.RUNNING || it == KneeCarePhase.GET_READY }) { go(Screen.KneeCare); return }
         val mode = KneeCare.lastMode(_data.value.records)
-        val knee = _inputs.value.knee ?: lastKneeScore()
+        @Suppress("NAME_SHADOWING") val knee = knee ?: _inputs.value.knee ?: lastKneeScore()
         val minutes = if (hipOnly) KneeCareRoutine.HIP_ONLY_MINUTES else KneeCareRoutine.DEFAULT_MINUTES
         val u = KneeCareUi(minutes = minutes, calfOnly = calfOnly && !hipOnly, mode = mode, knee = knee, hipOnly = hipOnly)
         kneeCare.prepare(u.minutes, mode, knee, u.calfOnly, buildKneeCare(u), hipOnly)
@@ -1183,6 +1183,8 @@ class AppViewModel @JvmOverloads constructor(
         feeling: Feeling = Feeling.GOOD, kneePain: Int? = null, dayLabel: String? = null,
         /** A run or run-walk done by hand: [RUN_WALK_LABEL] or [RUN_LABEL], the minutes actually run and the optional distance. */
         runLabel: String? = null, runMinutes: Int? = null, distanceKm: Double? = null,
+        /** The home strength routine done (A, B or C), from a free-choice suggestion. */
+        homeRoutine: String? = null,
     ) {
         val date = today.minusDays(daysAgo.toLong())
         val isRun = runLabel != null && type == SessionType.TREADMILL
@@ -1198,6 +1200,7 @@ class AppViewModel @JvmOverloads constructor(
             } else null,
             note = note.ifBlank { null },
             ride = if (type == SessionType.BIKE) ride?.let { RideLoad.withEstimate(it, minutes, _data.value.profile.settings.ftpWatts) } else null,
+            homeRoutine = if (type == SessionType.GYM) homeRoutine else null,
         )
         persist { it.copy(records = it.records + record) }
         home()
@@ -1492,4 +1495,6 @@ data class ManualPrefill(
     val type: SessionType, val minutes: Int, val category: com.calum.traininglog.core.BikeCategory? = null,
     /** Home strength only: what the user told the "I have some time" panel, saved with the record. */
     val feeling: com.calum.traininglog.core.Feeling? = null, val kneePain: Int? = null, val dayLabel: String? = null,
+    /** Free choice: the home routine letter (A, B, C), or the run label and minutes run of a suggested run or run-walk. */
+    val routine: String? = null, val runLabel: String? = null, val runMinutes: Int? = null,
 )

@@ -44,7 +44,7 @@ object Reminder {
         if (sentThisWeek >= s.reminderMaxPerWeek) return false
         if (RestDays.isRestDay(profile, today)) return false
         if (records.withoutKneeCare().any { it.date == today }) return false
-        val planned = Coach.weekProgress(plan, records, today)
+        val planned = Coach.weekProgress(plan, records, today) ?: if (Coach.freeChoice(profile)) Coach.freeWeek(records, profile, today) else null
         if (planned != null) {
             // The plan owns the week: once everything it asked for is done there is nothing to nudge about.
             if (planned.total > 0 && planned.done >= planned.total) return false
@@ -61,7 +61,8 @@ object Reminder {
     fun nudgeText(records: List<SessionRecord>, profile: Profile, today: LocalDate, sentThisWeek: Int): String? {
         val plan = Coach.racePlan(profile, records, today)
         if (!shouldNudge(records, profile, today, sentThisWeek, plan)) return null
-        val base = phrase(today, planOn = plan != null)
+        // Free choice names no activity either: what to do is the user's pick.
+        val base = phrase(today, planOn = plan != null || Coach.freeChoice(profile))
         val suggestion = Coach.nextUpText(plan, records, profile, today)
         return if (suggestion == null) base else "$base $suggestion"
     }

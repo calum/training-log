@@ -45,11 +45,11 @@ class ReminderTest {
             rec(wed.minusDays(2), SessionType.GYM), rec(wed.minusDays(1), SessionType.GYM),
             rec(wed.minusDays(2), SessionType.TREADMILL, id = "w"), rec(wed.minusDays(1), SessionType.TREADMILL, id = "x"), rec(wed.minusDays(2), SessionType.TREADMILL, id = "y"),
         )
-        // With no race plan the weekly targets decide.
-        fun planOff(f: (UserSettings) -> UserSettings = { it }) = profile { f(it).copy(racePlan = it.racePlan.copy(enabled = false)) }
-        assertFalse(Reminder.shouldNudge(recs, planOff(), wed, 0))
-        // A bigger target means the week is not met yet.
-        assertTrue(Reminder.shouldNudge(recs, planOff { it.copy(gymTarget = 3) }, wed, 0))
+        // With no race plan (free choice) the sessions-per-week setting decides, not gym 2 / treadmill 3.
+        fun planOff(perWeek: Int) = profile { it.copy(racePlan = it.racePlan.copy(enabled = false, sessionsPerWeek = perWeek)) }
+        assertFalse(Reminder.shouldNudge(recs, planOff(5), wed, 0))
+        // A bigger weekly number means the week is not met yet.
+        assertTrue(Reminder.shouldNudge(recs, planOff(6), wed, 0))
     }
 
     @Test fun withTheRacePlanOnTheNudgeStopsOnceThePlansWeekIsDoneNotWhenGym2Treadmill3IsMet() {
@@ -99,10 +99,9 @@ class ReminderTest {
         val t = Reminder.nudgeText(emptyList(), profile(), wed, 0)
         assertNotNull(t)
         assertTrue(t.startsWith(Reminder.phrase(wed, planOn = true)))
-        // With the race plan off the original wording is used.
+        // With the race plan off (free choice) the wording names no activity either, and nothing is suggested after it.
         val off = Reminder.nudgeText(emptyList(), profile { it.copy(racePlan = it.racePlan.copy(enabled = false)) }, wed, 0)
-        assertNotNull(off)
-        assertTrue(off.startsWith(Reminder.phrase(wed)))
+        assertEquals(Reminder.phrase(wed, planOn = true), off)
         assertNull(Reminder.nudgeText(listOf(rec(wed)), profile(), wed, 0))
     }
 }

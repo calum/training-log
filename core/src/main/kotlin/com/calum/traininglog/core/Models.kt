@@ -118,6 +118,8 @@ data class SessionRecord(
     val sim: SimMeta? = null,
     /** Ride details of a BIKE session. Null on every older record and on rides logged with minutes only. */
     val ride: RideLog? = null,
+    /** The home strength routine done ("A", "B" or "C", see [HomeRoutines]); null on everything else and older records. */
+    val homeRoutine: String? = null,
 )
 
 /** The `dayLabel` of a home strength session logged from the advice ("Log it"): a GYM record with no exercises. */

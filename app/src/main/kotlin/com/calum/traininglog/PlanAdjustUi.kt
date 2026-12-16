@@ -204,11 +204,11 @@ internal object PlanDay {
 
 // ------------------------------------------------------------------------------------------------ I have some time
 
-private val TIME_CHIPS = listOf(15, 20, 30, 45, 60, 90)
+internal val TIME_CHIPS = listOf(15, 20, 30, 45, 60, 90)
 
 /** Longest time the typed-minutes box accepts (6 hours); shorter than 5 is treated as no time given. */
-private const val MAX_TYPED_MINUTES = 360
-private val FEELINGS = listOf(Feeling.GOOD to "Good", Feeling.OKAY to "Okay", Feeling.ROUGH to "Rough", Feeling.ILL to "Unwell")
+internal const val MAX_TYPED_MINUTES = 360
+internal val FEELINGS = listOf(Feeling.GOOD to "Good", Feeling.OKAY to "Okay", Feeling.ROUGH to "Rough", Feeling.ILL to "Unwell")
 
 private enum class TodayPanel { NONE, TIME, SKIP }
 
@@ -323,7 +323,7 @@ private fun adviceLabel(k: AdviceKind) = when (k) {
     AdviceKind.STRENGTH_HOME -> "Strength, home"; AdviceKind.HIP_ROUTINE -> "Hip routine"; AdviceKind.REST -> "Rest"
 }
 
-private fun tagLabel(t: EvidenceTag) = when (t) { EvidenceTag.EVIDENCE -> "EVIDENCE"; EvidenceTag.PARTLY -> "PARTLY"; EvidenceTag.DESIGN -> "DESIGN" }
+internal fun tagLabel(t: EvidenceTag) = when (t) { EvidenceTag.EVIDENCE -> "EVIDENCE"; EvidenceTag.PARTLY -> "PARTLY"; EvidenceTag.DESIGN -> "DESIGN" }
 
 /** What "Log it" pre-fills for a suggestion; null for a hip routine or rest (there is no matching log type). */
 internal fun logPrefill(s: Suggestion): ManualPrefill? = when (s.kind) {

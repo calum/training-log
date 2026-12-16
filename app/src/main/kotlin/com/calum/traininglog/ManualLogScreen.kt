@@ -45,9 +45,9 @@ private fun whenLabel(d: Int) = when (d) { 0 -> "Today"; 1 -> "Yesterday"; else 
 @Composable
 fun ManualLogScreen(vm: AppViewModel) {
     val prefill = remember { vm.takeManualPrefill() }
-    var pick by remember { mutableStateOf(Pick.entries.first { it.run == null && it.type == (prefill?.type ?: SessionType.TREADMILL) }) }
+    var pick by remember { mutableStateOf(Pick.entries.first { it.run == prefill?.runLabel && it.type == (prefill?.type ?: SessionType.TREADMILL) }) }
     val type = pick.type
-    var runMinText by remember { mutableStateOf("") }
+    var runMinText by remember { mutableStateOf(prefill?.runMinutes?.toString() ?: "") }
     var kmText by remember { mutableStateOf("") }
     var runKnee by remember { mutableStateOf<Int?>(null) }
     var daysAgo by remember { mutableIntStateOf(0) }
@@ -124,9 +124,10 @@ fun ManualLogScreen(vm: AppViewModel) {
                 type, daysAgo, minutes, style, note, if (type == SessionType.BIKE) ride() else null,
                 feeling = home?.feeling ?: Feeling.GOOD, kneePain = if (pick.run != null) runKnee else home?.kneePain, dayLabel = home?.dayLabel,
                 runLabel = pick.run, runMinutes = runMinText.toIntOrNull(), distanceKm = kmText.toDoubleOrNull(),
+                homeRoutine = home?.routine,
             )
         })
-        Muted("Gym sessions are logged live so each set's weight and effort feed your progression.")
+        Muted("Live guided sessions, with each set tracked, are under Start (Guided sessions and more on Home).")
         SecondaryButton("Back", onClick = { vm.back() }, modifier = Modifier.fillMaxWidth())
     }
 }

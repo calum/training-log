@@ -41,9 +41,28 @@ object Coach {
         return RacePlanner.counted(w).filter { it !in done && it.date >= today }.minByOrNull { it.date }
     }
 
+    /**
+     * Free choice: true while the race plan is switched off. Home then asks what you want to do and [check] answers;
+     * nothing is scheduled, and the old gym / treadmill weekly targets are no longer used.
+     */
+    fun freeChoice(profile: Profile): Boolean = !profile.settings.racePlan.enabled
+
+    /** "I want to do [activity] for [minutes]": go, shorter, or something else. The only caller of [ActivityCheck] (`CoachRulesTest`). */
+    fun check(activity: Activity, minutes: Int, feeling: Feeling, kneePain: Int, records: List<SessionRecord>, profile: Profile, today: LocalDate): Verdict =
+        ActivityCheck.check(activity, minutes, feeling, kneePain, records, profile, today)
+
+    /** Free choice's week: sessions logged this Mon-Sun week (knee care not counted) against the sessions-per-week setting. */
+    fun freeWeek(records: List<SessionRecord>, profile: Profile, today: LocalDate): WeekProgress {
+        val range = Stats.weekOf(today)
+        val done = records.count { it.date in range && it.date <= today && !it.isKneeCare }
+        return WeekProgress(done, profile.settings.racePlan.sessionsPerWeek)
+    }
+
     /** The Home "Next up" line. Pass the already built [plan] (null: the race plan is off). Null: show nothing. */
     fun nextUpText(plan: RacePlan?, records: List<SessionRecord>, profile: Profile, today: LocalDate): String? {
         if (plan == null) {
+            // Free choice suggests nothing by itself; the user picks. (NextUp's weekly gym / treadmill text is retired.)
+            if (freeChoice(profile)) return null
             val view = WeekPlanner.plan(records, profile, today, profile.settings)
             return NextUp.describe(records, view, today)
         }
@@ -75,6 +94,12 @@ object Coach {
      */
     fun goodWeek(plan: RacePlan?, records: List<SessionRecord>, profile: Profile, today: LocalDate): GoodWeek {
         val p = weekProgress(plan, records, today)
+        if (p == null && freeChoice(profile)) {
+            val f = freeWeek(records, profile, today)
+            val progress = if (f.total == 0) 1.0 else (f.done.toDouble() / f.total).coerceIn(0.0, 1.0)
+            val bonus = ((f.done - f.total).coerceAtLeast(0).toDouble() / maxOf(1, f.total)).coerceIn(0.0, 1.0)
+            return GoodWeek(f.done, f.total, progress, bonus, fromPlan = false)
+        }
         if (p == null) {
             val view = WeekPlanner.plan(records, profile, today, profile.settings)
             val ring = Rewards.ring(records.sortedBy { it.date }, today, profile.settings)
