@@ -124,6 +124,8 @@ class ActivityCheckTest {
         assertEquals(30, v.minutes)
         assertEquals(BikeCategory.RECOVERY, v.category)
         assertTrue(v.reasons.any { it.text.contains("no growth") }, v.reasons.toString())
+        // Once a day: not after a ride today.
+        assertEquals(CheckStatus.INSTEAD, check(Activity.BIKE, 60, knee = 3, records = busy + bike(2, 180) + bike(0, 30)).status)
         // At 5/10 there is no such allowance.
         assertEquals(CheckStatus.INSTEAD, check(Activity.BIKE, 60, knee = 5, records = busy + bike(2, 200)).status)
     }

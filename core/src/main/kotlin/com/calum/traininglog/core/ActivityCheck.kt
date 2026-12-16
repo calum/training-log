@@ -159,6 +159,14 @@ object ActivityCheck {
     private fun instead(activity: Activity, headline: String, why: List<Reason>, plain: String = "Something else fits better today.") =
         Verdict(CheckStatus.INSTEAD, activity, 0, headline, plain, reasons = why)
 
+    /** The held-load recovery allowance: below 5/10, once a day (no riding, running or walking logged today), never past the weekly cap setting. */
+    private fun recoveryFits(c: Ctx): Boolean {
+        if (!c.load.holding || c.knee >= KNEE_NO_SQUAT) return false
+        if (c.records.any { it.date == c.today && countsForLoad(it) }) return false
+        val cap = c.profile.settings.racePlan.maxWeeklyMinutes
+        return cap == null || c.load.last7 + HOLD_EASY <= cap
+    }
+
     private fun safety(knee: Int) = if (knee >= KNEE_NO_SQUAT) SAFETY_HIGH else SAFETY
 
     /** The weekly-load reason. The 30% line is from novice runners, so it is PARTLY only for running growth. */
@@ -216,14 +224,13 @@ object ActivityCheck {
         }
         var allowed = minOf(cap, c.load.left)
         // Held load (sore or recent flare): an easy spin of up to 30 min still fits below 5/10, as recovery, not growth.
-        val holdEasy = c.load.holding && c.knee < KNEE_NO_SQUAT && allowed < minOf(cap, HOLD_EASY)
+        val holdEasy = recoveryFits(c) && allowed < minOf(cap, HOLD_EASY)
         if (holdEasy) { allowed = minOf(cap, HOLD_EASY); cat = BikeCategory.RECOVERY }
         if (allowed < BikePrescriber.MIN_MINUTES) return loadUsedUp(c, Activity.BIKE)
         val ride = minOf(c.minutes, allowed).coerceAtLeast(BikePrescriber.MIN_MINUTES)
         if (holdEasy) {
             reasons += Reason(EvidenceTag.DESIGN, "The weekly load is held while the knee settles, so no growth. A very easy spin of up to $HOLD_EASY min still fits: recovery, not more training.")
             reasons += loadReason(c, Activity.BIKE)
-            if (kneeWhy != null) reasons += kneeWhy
         } else if (ride < c.minutes) {
             if (kneeWhy != null && cap <= c.load.left) reasons += kneeWhy
             else if (cap <= c.load.left) reasons += capWhy
@@ -248,7 +255,7 @@ object ActivityCheck {
         val label = if (cat == BikeCategory.RECOVERY) "very easy ride" else "easy ride"
         return Verdict(
             if (ride < c.minutes) CheckStatus.SHORTER else CheckStatus.GO, Activity.BIKE, ride,
-            headline(c.minutes, ride, label), rx?.description ?: "${cat.label} ride, $ride min.", steps, reasons, category = cat, hardCategory = hard, hardWhat = hardWhat,
+            headline(c.minutes, ride, label), (if (holdEasy) "Your weekly limit is held while the knee settles. " else "") + (rx?.description ?: "${cat.label} ride, $ride min."), steps, reasons, category = cat, hardCategory = hard, hardWhat = hardWhat,
         )
     }
 
@@ -291,7 +298,7 @@ object ActivityCheck {
         if (!impact && routine != HomeRoutine.C) reasons += Reason(EvidenceTag.DESIGN, "Jumps and landings come back after two clean run-walks.")
         reasons += Reason(EvidenceTag.PARTLY, "Twice a week is a good dose. Twice beat once in one meta-analysis (Schoenfeld 2016), but much of the gap goes when weekly volume is equal (Schoenfeld 2019).")
         val steps = HomeRoutines.steps(routine, full, mode, impact, c.knee).toMutableList()
-        if (c.knee >= KNEE_AMBER) steps += "Any exercise that hurts the outer knee: leave it out today. " + safety(c.knee).removePrefix("Safety: ")
+        if (c.knee >= KNEE_AMBER) steps += "Safety: any exercise that hurts the outer knee, leave it out today. " + safety(c.knee).removePrefix("Safety: ")
         if (c.minutes >= mins + 10) steps += "That leaves about ${c.minutes - mins} min: an easy spin or the hip routine if you want more."
         val name = "Routine ${routine.letter}" + if (routine != HomeRoutine.C && !full) " (short)" else ""
         val head = if (mode == KneeMode.NORMAL) "Go for it: $name, $mins min." else "Go gently: $name, $mins min."
@@ -417,7 +424,7 @@ object ActivityCheck {
         if (sore) { cap = minOf(cap, AMBER_WALK); reasons += Reason(EvidenceTag.DESIGN, "Knee ${c.knee}/10: a flat walk of up to $AMBER_WALK min, no hills or incline.") }
         else if (c.feeling == Feeling.ROUGH) { cap = minOf(cap, AMBER_WALK); reasons += Reason(EvidenceTag.DESIGN, "Feeling rough: an easy walk of up to $AMBER_WALK min.") }
         var allowed = minOf(cap, c.load.left)
-        val holdEasy = c.load.holding && c.knee < KNEE_NO_SQUAT && allowed < minOf(cap, HOLD_EASY)
+        val holdEasy = recoveryFits(c) && allowed < minOf(cap, HOLD_EASY)
         if (holdEasy) {
             allowed = minOf(cap, HOLD_EASY)
             reasons += Reason(EvidenceTag.DESIGN, "The weekly load is held while the knee settles. An easy walk of up to $HOLD_EASY min still fits.")

@@ -165,6 +165,10 @@ private fun VerdictCard(
             if (v.reasons.isNotEmpty()) Toggle(if (showWhy) "Hide why" else "Why?", showWhy, Modifier.testTag("verdict-why")) { showWhy = !showWhy }
         }
         if (stepsToggle && showSteps) stepList()
+        // Safety lines never hide behind the routine toggle.
+        if (stepsToggle && !showSteps) v.steps.filter { it.startsWith("Safety:") }.forEach { s ->
+            Text("• $s", Modifier.testTag("verdict-safety"), style = MaterialTheme.typography.bodyMedium, color = AppColors.textPrimary)
+        }
         if (showWhy) v.reasons.forEachIndexed { i, r ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.Top) {
                 Text(tagLabel(r.tag), style = MaterialTheme.typography.labelSmall, color = AppColors.info)
