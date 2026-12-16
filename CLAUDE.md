@@ -22,9 +22,13 @@ After race week (Sunday after the race date) `Coach.plan` returns the maintenanc
 
 Known gaps: the Start screen's free-choice picker below the planned session still uses `Recommender` on purpose; Home is one Today card (`TodayCard`: today's session or the next one with Start, plus I have some time / Skip today / Something different), a compact This week card, a level card and six buttons plus More…; `LegacyTodayCard` is only for when no plan is on. The current block's goal (`BlockGoalCard`) is shown on Home and at the top of the Plan screen; a block is only a goal and must never schedule or change a session. Do not bring back a separate NEXT UP card or Start button.
 
+## Free choice (race plan off)
+
+With `profile.settings.racePlan.enabled == false` the app is in free choice (`Coach.freeChoice`): Home shows `FreeChoiceCard` (pick an activity, minutes, feeling, knee) and `Coach.check` answers go / shorter / not today / rest. Only `Coach` calls `ActivityCheck.check(` (`CoachRulesTest`). The good week is sessions this week against `sessionsPerWeek` (`Coach.freeWeek`), `nextUpText` is null and the reminder names no activity. The old gym 2 / treadmill 3 weekly targets are no longer shown anywhere. Every free-choice rule and its evidence tag is in `docs/free-choice-rules.md`; change the rule there and in `ActivityCheck` together.
+
 ## Evidence notes
 
-Training rules must be evidence-based or labelled a design choice. The saved evidence lives in `docs/`: `hyrox-plan-evidence.md` (race plan, knee, running return), `bike-coach-evidence.md` (bike coach, weekly check-in) and `aerobic-base-evidence.md` (session length, long easy work, the two-hour rule, history of base building). Read the relevant one before changing a session length, the easy/hard balance or a running rule, tag any new rule EVIDENCE, PARTLY or DESIGN, and add new research to the note instead of replacing it.
+Training rules must be evidence-based or labelled a design choice. The saved evidence lives in `docs/`: `hyrox-plan-evidence.md` (race plan, knee, running return), `bike-coach-evidence.md` (bike coach, weekly check-in) `aerobic-base-evidence.md` (session length, long easy work, the two-hour rule, history of base building) and `free-choice-rules.md` (free choice: knee lines, weekly load ceiling, strength spacing, the run ladder). Read the relevant one before changing a session length, the easy/hard balance or a running rule, tag any new rule EVIDENCE, PARTLY or DESIGN, and add new research to the note instead of replacing it.
 
 ## Working here
 

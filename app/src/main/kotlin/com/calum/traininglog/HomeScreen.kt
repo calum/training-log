@@ -120,10 +120,10 @@ fun HomeScreen(vm: AppViewModel) {
                         onTrainAnyway = { vm.updateProfile { RestDays.trainAnyway(it, today) }; vm.go(Screen.Start) },
                     )
                 } else {
-                    LegacyTodayCard(
-                        Coach.nextUpText(null, data.records, profile, today), restToday,
-                        onStart = { vm.go(Screen.Start) },
-                        onTrainAnyway = { vm.updateProfile { RestDays.trainAnyway(it, today) }; vm.go(Screen.Start) },
+                    // No race plan: free choice. You pick, Coach.check says go, shorter or something else.
+                    FreeChoiceCard(
+                        data.records, profile, today, restToday,
+                        onLog = { vm.openManualLog(it) }, onHipRoutine = { vm.launchKneeCare(hipOnly = true) },
                     )
                 }
             }
@@ -408,17 +408,6 @@ private fun EquipmentHint(s: PlannedSession) {
         "You choose when you start: " + options.joinToString(" · ") { it.label },
         style = MaterialTheme.typography.bodySmall, color = AppColors.textMuted,
     )
-}
-
-/** The Today card when no race or maintenance plan is on: the weekly-target suggestion and the Start button, as before. */
-@Composable
-private fun LegacyTodayCard(text: String?, restToday: Boolean, onStart: () -> Unit, onTrainAnyway: () -> Unit) {
-    SectionCard {
-        Text(if (restToday) "REST DAY" else "TODAY", style = AppType.eyebrow, color = if (restToday) AppColors.info else AppColors.primary)
-        text?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = AppColors.textPrimary) }
-        if (restToday) BigActionButton("I've got time: build me a session", onClick = onTrainAnyway, brush = AppColors.gradientEnergy)
-        else BigActionButton("Start a session", onClick = onStart)
-    }
 }
 
 private fun dayState(s: DayStatus) = when (s) {

@@ -4,6 +4,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Every surface that says "what next" gets the same answer, from the race plan when it is on. */
@@ -23,11 +24,11 @@ class CoachTest {
         assertTrue("Treadmill day" !in text, text)
     }
 
-    @Test fun withoutARacePlanTheWeeklyTextIsUsedAsBefore() {
+    @Test fun withoutARacePlanItIsFreeChoiceAndNothingIsSuggested() {
         val p = profile(planOn = false)
         assertEquals(null, Coach.racePlan(p, emptyList(), today))
-        val view = WeekPlanner.plan(emptyList(), p, today, p.settings)
-        assertEquals(NextUp.describe(emptyList(), view, today), Coach.nextUpText(emptyList(), p, today))
+        assertTrue(Coach.freeChoice(p))
+        assertNull(Coach.nextUpText(emptyList(), p, today))
     }
 
     @Test fun theReminderUsesTheSameAnswerAndNamesNoActivityOfItsOwn() {
@@ -40,10 +41,10 @@ class CoachTest {
         assertTrue(Reminder.planPhrases.none { "treadmill" in it.lowercase() || "walk" in it.lowercase() })
     }
 
-    @Test fun theReminderKeepsItsOldWordingWhenThereIsNoRacePlan() {
+    @Test fun theReminderNamesNoActivityInFreeChoice() {
         val p = profile(planOn = false)
         val text = assertNotNull(Reminder.nudgeText(emptyList(), p, today, 0))
-        assertTrue(Reminder.phrases.any { text.startsWith(it) }, text)
+        assertTrue(Reminder.planPhrases.any { text == it }, text)
     }
 
     // ---- the good week follows the plan ----
@@ -87,13 +88,12 @@ class CoachTest {
         assertEquals(0.0, Coach.goodWeek(plan, kickoffRecords(plan) + knee, p, sun).bonus)
     }
 
-    @Test fun withoutARacePlanTheGoodWeekIsStillTheWeeklyTargets() {
+    @Test fun withoutARacePlanTheGoodWeekIsTheSessionsPerWeekSetting() {
         val p = profile(planOn = false)
-        val g = Coach.goodWeek(null, emptyList(), p, sun)
-        val view = WeekPlanner.plan(emptyList(), p, sun, p.settings)
+        val g = Coach.goodWeek(null, listOf(SessionRecord("b", sun, SessionType.BIKE, 60, 60, Feeling.GOOD)), p, sun)
         assertEquals(false, g.fromPlan)
-        assertEquals(view.goodWeekTotal, g.total)
-        assertEquals(view.goodWeekDone, g.done)
+        assertEquals(p.settings.racePlan.sessionsPerWeek, g.total)
+        assertEquals(1, g.done)
     }
 
     @Test fun theHeadlineWordingIsTheSameForBothSources() {
